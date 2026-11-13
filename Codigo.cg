@@ -2081,6 +2081,7 @@ function listClientes(){
   const iPEspEnv45  = findCol('P_ESP_ENV_45');
   const iVenc       = findCol('VENCIMIENTO');
   const iCoord      = findCol('COORDENADAS');
+  const iCuilPago   = findCol('CUIL-PAGO', 'CUIL_PAGO', 'CUIL PAGO', 'CUILPAGO'); // NUEVO
 
   const out = [];
   for (let i=1; i<datos.length; i++){
@@ -2104,6 +2105,7 @@ function listClientes(){
     const p_esp_env_15 = iPEspEnv15 > -1 ? r[iPEspEnv15] : '';
     const p_esp_env_45 = iPEspEnv45 > -1 ? r[iPEspEnv45] : '';
     const coordenadas  = iCoord > -1 ? String(r[iCoord]||'').trim() : '';
+    const cuilPago     = iCuilPago > -1 ? String(r[iCuilPago]||'').trim() : ''; // NUEVO
     
     let vencimiento = iVenc > -1 ? r[iVenc] : '';
     if (vencimiento instanceof Date) {
@@ -2116,7 +2118,8 @@ function listClientes(){
       telefono: tel, direccion: dir, mail,
       p_esp_10, p_esp_15, p_esp_45,
       p_esp_env_10, p_esp_env_15, p_esp_env_45,
-      vencimiento, coordenadas
+      vencimiento, coordenadas,
+      cuil_pago: cuilPago // NUEVO
     });
   }
   return {status:'success', clientes: out};
