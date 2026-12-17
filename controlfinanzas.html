@@ -6,8 +6,6 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <title>Control de Finanzas</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
 
@@ -43,8 +41,10 @@
     background-color: var(--bg-dark);
     background-image: radial-gradient(circle at 15% 50%, rgba(76, 29, 149, 0.15) 0%, transparent 40%), radial-gradient(circle at 85% 30%, rgba(255, 215, 0, 0.05) 0%, transparent 40%);
     background-attachment: fixed; min-height: 100vh; font-size: 13px;
-    padding-bottom: 90px; opacity: 0; transition: opacity 0.6s ease, background-color 0.3s;
+    padding-bottom: 90px; transition: background-color 0.3s;
+    color-scheme: dark;
   }
+  body.light-mode { color-scheme: light; }
 
   /* HEADER */
   .fixed-header {
@@ -96,6 +96,9 @@
 
   .date-group { position: relative; flex: 1; }
   .date-group input { width: 100%; background: transparent; border: none; color: var(--text-main); padding: 4px 4px 4px 22px; font-family: inherit; font-size: 11px; cursor: pointer; font-weight: 600; height: 100%; }
+  .date-group input[type="date"] { min-width: 0; }
+  .date-group input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.55; cursor: pointer; }
+  body.light-mode .date-group input[type="date"]::-webkit-calendar-picker-indicator { filter: none; opacity: 0.7; }
   .date-icon { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); color: var(--text-sec); font-size: 10px; }
   .btn-load { background: var(--accent); color: #000; border: none; padding: 0 12px; height: 24px; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 10px; transition: 0.2s;}
   .btn-load:active { transform: scale(0.95); }
@@ -117,6 +120,14 @@
   details.l1-details > summary { padding: 8px 12px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: rgba(255,255,255,0.02);}
   details.l1-details > summary:hover { background: rgba(255,255,255,0.05); }
   .l1-name { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--text-main); }
+  .sum-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .sum-left input[type="checkbox"] { accent-color: var(--accent); }
+  .tree-total { font-weight: 800; font-family: monospace; white-space: nowrap; font-size: 12px; }
+  .card.active-selection { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-glow); }
+
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--text-sec); font-size: 12px; background: rgba(255,255,255,0.02); border: 1px dashed var(--glass-border); border-radius: 10px; }
+  .empty-state.error-state { border-color: var(--danger); color: var(--text-main); }
+  .empty-state .muted { display: block; margin-top: 6px; color: var(--text-sec); font-size: 11px; font-weight: 500; }
   
   body.light-mode details.l1-details { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
   body.light-mode details.l1-details > summary { background: #f8fafc; }
@@ -152,10 +163,86 @@
 
   .val-pos { color: var(--success-light) !important; }
   .val-neg { color: var(--danger) !important; }
-  
+
+  /* ORIGEN DE LOS REGISTROS */
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-family: 'Outfit', sans-serif; font-size: 8px; font-weight: 800;
+    letter-spacing: .06em; text-transform: uppercase;
+    padding: 2px 5px; border-radius: 4px; margin-right: 5px; vertical-align: middle;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge-arqueo { color: #8a5a00; background: rgba(255,215,0,.16); border-color: rgba(255,215,0,.45); }
+  body.light-mode .badge-arqueo { color: #7a4a00; background: #fff4cc; border-color: #e0b84d; }
+  .badge-impuesto { color: #9a9aa8; background: rgba(160,160,176,.12); border-color: rgba(160,160,176,.3); }
+  body.light-mode .badge-impuesto { color: #5a5a6a; background: #f1f5f9; border-color: #cbd5e1; }
+  .badge-transferencia { color: #0f766e; background: rgba(45,212,191,.14); border-color: rgba(45,212,191,.4); }
+  body.light-mode .badge-transferencia { color: #0f766e; background: #ccfbf1; border-color: #5eead4; }
+  .badge-compra { color: #7c3aed; background: rgba(124,58,237,.14); border-color: rgba(124,58,237,.4); }
+  body.light-mode .badge-compra { color: #6d28d9; background: #ede9fe; border-color: #c4b5fd; }
+  .badge-comision { color: #1d4ed8; background: rgba(96,165,250,.14); border-color: rgba(96,165,250,.4); }
+  body.light-mode .badge-comision { color: #1e40af; background: #dbeafe; border-color: #93c5fd; }
+  .badge-link { cursor: pointer; font-family: inherit; }
+  .badge-link:hover { filter: brightness(1.2); }
+  .hidden { display: none !important; }
+  tr.row-highlight { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  /* CONCILIACIÓN DE ARQUEOS */
+  #arqueo-view { margin-top: 4px; }
+  .arqueo-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .arqueo-kpi { background: var(--card-gradient); border: 1px solid var(--glass-border); border-radius: 8px; padding: 10px 12px; }
+  .arqueo-kpi .k { display:block; font-size: 8px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-sec); font-weight: 700; margin-bottom: 4px; }
+  .arqueo-kpi .v { display:block; font-size: 15px; font-weight: 800; font-family: monospace; }
+  .arqueo-kpi .s { display:block; margin-top: 3px; font-size: 9px; color: var(--text-sec); }
+  .arqueo-head { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .arqueo-title { font-size: 15px; font-weight: 800; color: var(--accent); letter-spacing: .02em; }
+  .arqueo-sub { margin-top: 3px; font-size: 10px; color: var(--text-sec); }
+  .arqueo-head-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .arqueo-meta { margin-top: 2px; font-size: 9px; color: var(--text-sec); }
+  .arqueo-modal-label { margin: 12px 0 5px; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-sec); font-weight: 800; }
+  .arqueo-movs { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; max-height:110px; overflow:auto; }
+  .arqueo-movs span { font-family: monospace; font-size: 9px; color: var(--text-sec); border:1px solid var(--glass-border); border-radius:4px; padding:2px 5px; }
+  .arqueo-warning { margin-bottom: 10px; padding: 8px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; border: 1px solid rgba(255,145,0,.45); background: rgba(255,145,0,.08); color: var(--accent-edit); }
+  .arqueo-table-wrap { overflow-x: auto; border: 1px solid var(--glass-border); border-radius: 8px; background: rgba(255,255,255,.02); }
+  body.light-mode .arqueo-table-wrap { background: #fff; border-color: #cbd5e1; }
+  table.arqueo-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 760px; }
+  .arqueo-table thead th { background: rgba(0,0,0,.35); color: var(--text-sec); font-size: 9px; letter-spacing: .05em; text-transform: uppercase; padding: 8px 9px; text-align: left; white-space: nowrap; }
+  body.light-mode .arqueo-table thead th { background: #f1f5f9; color: #334155; }
+  .arqueo-table tbody td { padding: 8px 9px; border-bottom: 1px solid rgba(255,255,255,.05); vertical-align: middle; color: var(--text-main); }
+  body.light-mode .arqueo-table tbody td { border-bottom-color: #e2e8f0; }
+  .arqueo-table tbody tr:hover { background: rgba(255,215,0,.05); }
+  .arqueo-table .num { text-align: right; white-space: nowrap; font-family: monospace; }
+  .arqueo-table .cierre-id { font-family: monospace; font-size: 9px; color: var(--text-sec); }
+  .status-pill { display:inline-block; font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 3px 6px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+  .status-ok { color: #0f766e; background: rgba(45,212,191,.12); border-color: rgba(45,212,191,.45); }
+  body.light-mode .status-ok { color: #0b5f58; background: #ccfbf1; border-color: #5eead4; }
+  .status-dif { color: #b45309; background: rgba(255,145,0,.12); border-color: rgba(255,145,0,.45); }
+  body.light-mode .status-dif { color: #92400e; background: #fef3c7; border-color: #fbbf24; }
+  .status-missing { color: #b91c1c; background: rgba(255,71,87,.12); border-color: rgba(255,71,87,.45); }
+  body.light-mode .status-missing { color: #991b1b; background: #fee2e2; border-color: #fca5a5; }
+  .status-nodetail { color: #6b7280; background: rgba(107,114,128,.12); border-color: rgba(107,114,128,.35); }
+  body.light-mode .status-nodetail { color: #475569; background: #f1f5f9; border-color: #cbd5e1; }
+  .arqueo-actions { display: flex; gap: 4px; justify-content: flex-end; }
+  .btn-micro { background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); color: var(--text-sec); border-radius: 4px; padding: 3px 7px; font-size: 9px; font-weight: 700; cursor: pointer; white-space: nowrap; display:inline-flex; align-items:center; text-decoration:none; }
+  .btn-micro:hover { border-color: var(--accent); color: var(--accent); }
+  body.light-mode .btn-micro { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+  .arqueo-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .arqueo-detail-grid .item { background: rgba(255,255,255,.03); border: 1px solid var(--glass-border); border-radius: 6px; padding: 8px 10px; }
+  body.light-mode .arqueo-detail-grid .item { background: #f8fafc; border-color: #cbd5e1; }
+  .arqueo-detail-grid .item .k { display:block; font-size: 8px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-sec); font-weight: 700; margin-bottom: 3px; }
+  .arqueo-detail-grid .item .v { display:block; font-size: 12px; font-weight: 800; }
+  .arqueo-detail-days { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 4px; }
+  .arqueo-detail-days th, .arqueo-detail-days td { padding: 5px 6px; border-bottom: 1px solid var(--glass-border); text-align: left; }
+  .arqueo-detail-days th { color: var(--text-sec); font-size: 8px; text-transform: uppercase; }
+  .arqueo-detail-days td.num { text-align: right; font-family: monospace; }
+  .arqueo-detail-obs { margin-top: 10px; padding: 9px 11px; border-left: 3px solid var(--accent); background: rgba(255,215,0,.06); font-size: 10px; line-height: 1.5; }
+  .arqueo-modal-content { max-width: 760px; text-align: left; }
+  .arqueo-modal-content h3 { font-size: 15px; margin: 0 0 4px; color: var(--accent); }
+  .arqueo-modal-content .sub { color: var(--text-sec); font-size: 10px; margin-bottom: 8px; }
+
   /* FAB & MODALS */
   .fab-add { width: 45px; height: 45px; font-size: 24px; bottom: 20px; right: 20px; background: var(--accent); color: #000; border-radius: 50%; display: grid; place-items: center; position: fixed; box-shadow: 0 4px 15px var(--accent-glow); cursor: pointer; z-index: 200; transition: 0.3s; border: none; }
-  #modal, #pinModal { backdrop-filter: blur(15px); background: rgba(0,0,0,0.6); display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 300; align-items: center; justify-content: center; }
+  #modal, #pinModal, #arqueoModal { backdrop-filter: blur(15px); background: rgba(0,0,0,0.6); display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 300; align-items: center; justify-content: center; }
   .modal-content { background: rgba(10, 10, 20, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 25px; width: 90%; max-width: 420px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); text-align: center; border-top: 4px solid var(--accent); max-height: 90vh; overflow-y: auto;}
   body.light-mode .modal-content { background: #ffffff; border-color: #cbd5e1; }
 
@@ -191,9 +278,47 @@
   .pay-row input:focus { border-color: var(--accent); }
   body.light-mode .pay-row input { background: #ffffff; border-color: #cbd5e1; }
   .btn-del-pago { color: var(--danger); background: transparent; border: none; cursor: pointer; font-size: 16px; padding:0 5px;}
+
+  /* TOASTS Y LOADER */
+  #toast-container { position: fixed; bottom: 20px; right: 15px; z-index: 5000; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+  .toast { padding: 10px 14px; border-radius: 8px; color: #fff; font-weight: 600; box-shadow: 0 5px 20px rgba(0,0,0,.5); border: 1px solid var(--glass-border); opacity: 0; transform: translateY(15px); transition: .25s; font-size: 12px; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: rgba(180, 30, 45, .96); }
+  .toast.success { background: rgba(21, 123, 56, .96); }
+  .toast.info { background: rgba(255, 215, 0, .96); color: #000; }
+  .loading-overlay { position: fixed; inset: 0; z-index: 4900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(5,5,16,.8); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: .25s; }
+  .loading-overlay.active { opacity: 1; visibility: visible; }
+  .spinner { width: 38px; height: 38px; border: 3px solid rgba(128,128,128,.25); border-left-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+  body.light-mode .loading-overlay { background: rgba(240,244,248,.88); }
+
+  @media (max-width: 680px) {
+    .arqueo-kpis { grid-template-columns: 1fr 1fr; }
+    .arqueo-detail-grid { grid-template-columns: 1fr 1fr; }
+    .modal-content.arqueo-modal-content { padding: 18px; }
+    .arqueo-table { min-width: 700px; }
+  }
 </style>
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
+  <script>
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
+  </script>
+
+
+  <div id="toast-container"></div>
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner" id="loaderSpinner"></div>
+    <div class="loading-text" id="loaderText">CARGANDO...</div>
+  </div>
 
   <script>
     // Inicialización Rápida del Tema
@@ -209,6 +334,7 @@
        <h2 class="page-title">Control Finanzas</h2>
        <div style="display:flex; gap:10px">
            <button class="btn-action" onclick="window.openPinModal()">🔑</button>
+           <button class="btn-action" onclick="window.location.href='informe-diario.html?k='+encodeURIComponent(VM.tokenActual())">📊 Informe diario</button>
            <div class="export-wrapper">
                <button class="btn-export" onclick="window.toggleExportMenu()">Exportar ▼</button>
                <div id="export-menu" class="dropdown-menu">
@@ -233,16 +359,17 @@
 
               <div class="control-bar">
                   <div class="filter-panel">
-                      <div class="date-group"><span class="date-icon">📅</span><input type="text" id="filter-start-fin" placeholder="Desde"></div>
+                      <div class="date-group"><span class="date-icon">📅</span><input type="date" id="filter-start-fin" aria-label="Desde"></div>
                       <div style="color:var(--text-sec); font-size:10px">➜</div>
-                      <div class="date-group"><span class="date-icon">📅</span><input type="text" id="filter-end-fin" placeholder="Hasta"></div>
+                      <div class="date-group"><span class="date-icon">📅</span><input type="date" id="filter-end-fin" aria-label="Hasta"></div>
                       <button class="btn-load" onclick="window.cargarDatos()">IR</button>
                   </div>
                   
                   <div class="view-controls" id="view-controls">
-                      <button class="btn-view" onclick="window.setTreeView('L1')">Cuentas</button>
-                      <button class="btn-view" onclick="window.setTreeView('L2')">Subcuentas</button>
-                      <button class="btn-view" onclick="window.setTreeView('ALL')">Detalle</button>
+                      <button class="btn-view" data-view="L1" onclick="window.setTreeView('L1')">Cuentas</button>
+                      <button class="btn-view" data-view="L2" onclick="window.setTreeView('L2')">Subcuentas</button>
+                      <button class="btn-view" data-view="ALL" onclick="window.setTreeView('ALL')">Detalle</button>
+                      <button class="btn-view" data-view="ARQ" onclick="window.setTreeView('ARQ')">Arqueos</button>
                       <div class="divider-view"></div>
                       <button class="btn-view" onclick="window.marcarTodo(true)" style="color: var(--success-light);">☑ Marcar Todo</button>
                       <button class="btn-view" onclick="window.marcarTodo(false)" style="color: var(--danger);">☐ Desmarcar</button>
@@ -256,6 +383,7 @@
                       <div style="margin-bottom:5px; font-size:16px;">⚡</div>Cargando Balance...
                   </div>
               </div>
+              <div id="arqueo-view" class="hidden"></div>
           </div>
       </div>
   </div>
@@ -276,7 +404,7 @@
         </div>
 
         <label style="color:var(--text-sec); font-size:11px; display:block; text-align:left;">Fecha</label>
-        <input type="text" class="form-control" id="modal-fecha" required>
+        <input type="date" class="form-control" id="modal-fecha" required>
         
         <label style="color:var(--text-sec); font-size:11px; display:block; text-align:left;">Rubro (Nivel 1)</label>
         <input list="list_l1" class="form-control" id="input_l1" placeholder="Ej: Operativo" onchange="window.updateDatalistL2()" onclick="this.showPicker()" required autocomplete="off"><datalist id="list_l1"></datalist>
@@ -320,619 +448,2222 @@
         </div>
 
         <button type="button" class="btn-delete" id="btn-del" onclick="window.reqDelete()">🗑 ELIMINAR REGISTRO</button>
-        <button type="button" class="btn-cancel" onclick="window.closeModal()">CANCELAR</button>
+        <button type="button" class="btn-cancel" id="btn-cancel" onclick="window.closeModal()">CANCELAR</button>
       </form>
     </div>
   </div>
 
   <div id="pinModal">
       <div class="modal-content" style="border-top-color: var(--accent);">
-          <h3 style="color:var(--text-main); margin-bottom:15px;">Cambio de PIN Maestro</h3>
+          <h3 id="pin-title" style="color:var(--text-main); margin-bottom:15px;">Cambio de PIN Maestro</h3>
+          <div id="pin-hint" style="color:var(--text-sec); font-size:10px; line-height:1.4; margin:-6px 0 10px; text-align:center;"></div>
           <input type="password" id="old-pin" class="form-control" placeholder="PIN Actual" style="text-align:center">
-          <input type="password" id="new-pin" class="form-control" placeholder="Nuevo PIN (4 dígitos)" maxlength="4" style="text-align:center">
-          <button type="button" class="btn-save" style="background:var(--text-main); color:var(--bg-dark);" onclick="window.submitPinChange()">ACTUALIZAR LLAVE</button>
+          <input type="password" id="new-pin" class="form-control" placeholder="Nuevo PIN (4 dígitos)" maxlength="4" inputmode="numeric" style="text-align:center">
+          <button type="button" id="btn-pin-save" class="btn-save" style="background:var(--text-main); color:var(--bg-dark);" onclick="window.submitPinChange()">ACTUALIZAR LLAVE</button>
           <button type="button" class="btn-cancel" onclick="document.getElementById('pinModal').style.display='none'">CANCELAR</button>
       </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="https://npmcdn.com/flatpickr/dist/l10n/es.js"></script>
+  <div id="arqueoModal">
+      <div class="modal-content arqueo-modal-content" style="border-top-color: var(--accent);">
+          <h3 id="arqueo-modal-title">Detalle del Arqueo</h3>
+          <div class="sub" id="arqueo-modal-sub"></div>
+          <div id="arqueo-modal-body"></div>
+          <button type="button" class="btn-cancel" onclick="window.closeArqueoModal()">CERRAR</button>
+      </div>
+  </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+// ============================================================
+// CONTROL FINANZAS - VMGAS2 (Firestore directo)
+// Colección principal: confinanzas
+//   { id, fecha:"YYYY-MM-DD", rubro, subrubro, detalle, monto,
+//     usuario, tipo:"INGRESO"|"EGRESO", origen, pagos, timestamp }
+// Seguridad: seguridad/pin (dinamico | maestro), historialPin,
+//            auditoria, alarmas.
+// ============================================================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import {
+    getFirestore, doc, getDoc, getDocs, collection, query, where,
+    writeBatch, runTransaction, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
-        authDomain: "vmgaslr.firebaseapp.com",
-        projectId: "vmgaslr",
-        storageBucket: "vmgaslr.firebasestorage.app",
-        messagingSenderId: "75859850089",
-        appId: "1:75859850089:web:fc551c770bbf4ae25803f8"
-    };
+const firebaseConfig = {
+    apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
+    authDomain: "vmgaslr.firebaseapp.com",
+    projectId: "vmgaslr",
+    storageBucket: "vmgaslr.firebasestorage.app",
+    messagingSenderId: "75859850089",
+    appId: "1:75859850089:web:fc551c770bbf4ae25803f8"
+};
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
-    const API_URL = "https://script.google.com/macros/s/AKfycbzi1x000HsPSQsWgz65jYWDWZI3cNQoKhoU5XCKagYcqs4en-d1YzO2sbnmzWlLIa9Vvw/exec"; 
-    const API_KEY = "VM_Seguridad_2026";
-    const TIMEOUT_SESION = 18000000;
-    
-    const params = new URLSearchParams(window.location.search);
-    const k = params.get('k') || params.get('token') || sessionStorage.getItem('k');
-    
-    window.toggleTheme = function() {
-        const isLight = document.body.classList.toggle('light-mode');
-        document.getElementById('btnTheme').textContent = isLight ? '☀️' : '🌙';
-        localStorage.setItem('vm_theme', isLight ? 'light' : 'dark');
-    };
-    document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('btnTheme').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
-    });
+const TAX_TRANSFERENCIA = 0.006; // Ley 25413
+const MAX_BATCH = 450;
 
-    function expulsar() { sessionStorage.clear(); window.location.replace('inicio.html'); }
-    if (!k) { expulsar(); }
-    else {
-        sessionStorage.setItem('k', k);
-        if (window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
-        validarSesion();
+const $ = (id) => document.getElementById(id);
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function num(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (v === null || v === undefined || v === '') return 0;
+
+    let s = String(v).trim().replace(/\s/g, '').replace(/[^\d,.\-]/g, '');
+    if (!s) return 0;
+
+    const lastComma = s.lastIndexOf(',');
+    const lastDot = s.lastIndexOf('.');
+    if (lastComma > -1 && lastDot > -1) {
+        s = lastComma > lastDot
+            ? s.replace(/\./g, '').replace(',', '.')
+            : s.replace(/,/g, '');
+    } else if (lastComma > -1) {
+        s = s.replace(',', '.');
     }
 
-    let tIdle;
-    function resetTimer() { clearTimeout(tIdle); tIdle = setTimeout(expulsar, TIMEOUT_SESION); }
-    ['click','mousemove','keydown','touchstart','scroll'].forEach(e => document.addEventListener(e, resetTimer));
-    resetTimer();
+    const n = Number(s);
+    return Number.isFinite(n) ? n : 0;
+}
 
-    var globalData = {};
-    var currentSummary = {}; 
-    var currentEditMode = false;
-    var deleteRequested = false;
+const round2 = (n) => Math.round(num(n) * 100) / 100;
 
-    let payIndex = 0;
-    window.addPayRow = function(type) {
-        payIndex++;
-        const container = document.getElementById(`list-${type}`);
-        const div = document.createElement('div');
-        div.className = 'pay-row';
-        div.id = `payrow-${payIndex}`;
-        div.innerHTML = `
-            <input type="number" step="0.01" class="pay-val-${type} pay-calc-input" placeholder="Monto ($)" oninput="window.calcTotalMonto()">
-            <input type="text" class="pay-ref-${type}" placeholder="N° Op.">
-            <button type="button" class="btn-del-pago" onclick="document.getElementById('payrow-${payIndex}').remove(); window.calcTotalMonto();">✖</button>
-        `;
-        container.appendChild(div);
-    };
-    
-    window.calcTotalMonto = function() {
-        if(currentEditMode) return; 
-        let total = Number(document.getElementById('pay-efvo').value) || 0;
-        document.querySelectorAll('.pay-calc-input').forEach(inp => {
-            total += Number(inp.value) || 0;
-        });
-        document.getElementById('monto').value = total > 0 ? total.toFixed(2) : '';
-    };
+function fmtMoney(n) {
+    return Math.abs(num(n)).toLocaleString('es-AR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
 
-    async function validarSesion() {
-        try {
-            document.body.style.opacity = 1;
-            if (!navigator.onLine) {
-                iniciarApp();
+function fmtTri(n) {
+    const v = num(n);
+    return `${v >= 0 ? '▲' : '▼'} $ ${fmtMoney(v)}`;
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+const escAttr = (s) => esc(s).replace(/`/g, '&#96;');
+
+function isoFromDate(d) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+const todayISO = () => isoFromDate(new Date());
+
+function normFecha(v) {
+    if (!v) return '';
+
+    if (v instanceof Date) return isoFromDate(v);
+
+    if (typeof v === 'object') {
+        if (typeof v.toDate === 'function') return isoFromDate(v.toDate());
+        if (typeof v.seconds === 'number') return isoFromDate(new Date(v.seconds * 1000));
+    }
+
+    const s = String(v).trim();
+    if (!s) return '';
+
+    let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+
+    m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (m) return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? '' : isoFromDate(d);
+}
+
+function fechaVisual(iso) {
+    if (!iso) return '—';
+    const p = iso.split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+}
+
+function fechaMs(iso) {
+    if (!iso) return 0;
+    const p = iso.split('-').map(Number);
+    if (p.length !== 3) return 0;
+    return new Date(p[0], p[1] - 1, p[2]).getTime();
+}
+
+function fechaDeDoc(d) {
+    const f = normFecha(d.fecha ?? d.FECHA ?? d.fecha_hora ?? d.timestamp ?? d.TIMESTAMP ?? d.creado);
+    if (f) return f;
+
+    const ts = d.timestampMs ?? d.TIMESTAMP_MS ?? d.creadoMs;
+    if (typeof ts === 'number' && ts > 0) return isoFromDate(new Date(ts));
+    return '';
+}
+
+function ordenDeDoc(d, fecha) {
+    const ts = d.timestampMs ?? d.TIMESTAMP_MS ?? d.creadoMs;
+    if (typeof ts === 'number' && ts > 0) return ts;
+    if (d.timestamp && typeof d.timestamp.toDate === 'function') return d.timestamp.toDate().getTime();
+    return fechaMs(fecha);
+}
+
+// ---------------- UI base ----------------
+function showToast(msg, type = 'info', ms = 4000) {
+    const c = $('toast-container');
+    if (!c) return;
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    c.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('show'));
+    setTimeout(() => {
+        t.classList.remove('show');
+        setTimeout(() => t.remove(), 300);
+    }, ms);
+}
+
+function toggleLoader(show, text = 'CARGANDO...') {
+    const o = $('loadingOverlay');
+    if (!o) return;
+    const t = $('loaderText');
+    if (t) t.textContent = text;
+    o.classList.toggle('active', !!show);
+}
+
+function setBtn(btn, busy, busyText, normalText) {
+    if (!btn) return;
+    btn.disabled = !!busy;
+    btn.textContent = busy ? busyText : normalText;
+}
+
+// ---------------- Sesión ----------------
+const params = new URLSearchParams(window.location.search);
+const k = VM.tokenActual();
+const deepArqueo = String(params.get('arqueo') || params.get('idCierre') || '').trim();
+
+function expulsar() {
+    VM.expulsar();
+}
+
+window.volver = () => VM.irInicio(k);
+
+if (!k) {
+    expulsar();
+} else {
+    sessionStorage.setItem('k', k);
+    sessionStorage.setItem('vm_token', k);
+    if (window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
+    validarSesion();
+}
+
+function toMs(v) {
+    if (!v) return 0;
+    if (v instanceof Date) return v.getTime();
+    if (typeof v === 'number') return v;
+    if (typeof v.toDate === 'function') return v.toDate().getTime();
+    if (typeof v.seconds === 'number') return v.seconds * 1000;
+    if (typeof v === 'string') {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) return n;
+        const d = new Date(v);
+        return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+    }
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+}
+
+let usuarioActivo = 'SISTEMA';
+let permisosUsuario = { CONFINANZAS: false, FINANZAS: false, USUARIOS: false };
+
+function permisoActivo(nombre) {
+    return permisosUsuario[String(nombre || '').toUpperCase()] === true;
+}
+
+async function validarSesion() {
+    try {
+        document.body.style.opacity = 1;
+        toggleLoader(true, 'VERIFICANDO SESIÓN...');
+
+        const data = await VM.validarToken(k);
+        if (!data) throw new Error('Sesión inválida en base de datos.');
+        VM.iniciarSesion(k);
+
+        usuarioActivo = data.usuario || data.nombre_mostrar || 'SISTEMA';
+        sessionStorage.setItem('usuarioActivo', usuarioActivo);
+
+        // El tile de inicio se muestra con CONFINANZAS; validamos lo mismo acá
+        // para que un acceso directo por URL no saltee el permiso.
+        if (data.usuario) {
+            const u = await VM.usuario(data.usuario);
+            if (!u) throw new Error('Usuario no encontrado.');
+            permisosUsuario = {
+                CONFINANZAS: u.CONFINANZAS === true || u.CONFINANZAS === 'true',
+                FINANZAS: u.FINANZAS === true || u.FINANZAS === 'true',
+                USUARIOS: u.USUARIOS === true || u.USUARIOS === 'true'
+            };
+
+            if (!permisosUsuario.CONFINANZAS) {
+                showToast('⛔ No tenés permiso para Control de Finanzas.', 'error');
+                setTimeout(expulsar, 1800);
                 return;
             }
-            
-            const docRef = doc(db, "tokens", k);
-            const docSnap = await getDoc(docRef);
-            
-            if (!docSnap.exists()) throw new Error("Sesión inválida.");
-            
-            const tokenData = docSnap.data();
-            if (tokenData.expira && Date.now() > tokenData.expira) throw new Error("Sesión expirada.");
-            
-            sessionStorage.setItem('usuarioActivo', tokenData.usuario || 'SISTEMA');
-            iniciarApp();
-        } catch(e) { 
-            console.error(e);
-            expulsar(); 
         }
+
+        await iniciarApp();
+    } catch (e) {
+        console.error(e);
+        expulsar();
+    } finally {
+        toggleLoader(false);
+    }
+}
+
+// ---------------- Estado ----------------
+let allRows = [];
+let treeData = {};
+let currentSummary = { ingresos: 0, gastos: 0, total: 0 };
+let globalOptions = {};
+let currentView = 'L1';
+let currentEditMode = false;
+let deleteRequested = false;
+let currentEditId = '';
+let payIndex = 0;
+
+let allArqueos = [];
+let arqueosPorCierre = new Map();
+let arqueosOrphans = [];
+let arqueosError = null;
+
+// ---------------- Arranque ----------------
+async function iniciarApp() {
+    const hoy = new Date();
+    const dow = hoy.getDay();
+    const start = new Date(hoy);
+    if (dow === 1) start.setDate(hoy.getDate() - 7);
+    else {
+        const offset = dow === 0 ? 6 : dow - 1;
+        start.setDate(hoy.getDate() - offset);
     }
 
-    function iniciarApp() {
-        const today = new Date();
-        const dayOfWeek = today.getDay(); 
-        let startDay = new Date(today);
-        if (dayOfWeek === 1) { startDay.setDate(today.getDate() - 7); } 
-        else { const offset = dayOfWeek === 0 ? 6 : dayOfWeek - 1; startDay.setDate(today.getDate() - offset); }
-        
-        const startStr = startDay.toISOString().split('T')[0];
-        const endStr = today.toISOString().split('T')[0];
+    $('filter-start-fin').value = isoFromDate(start);
+    $('filter-end-fin').value = isoFromDate(hoy);
 
-        flatpickr("#filter-start-fin", { defaultDate: startStr, dateFormat: "Y-m-d", locale: "es", theme: "dark" });
-        flatpickr("#filter-end-fin", { defaultDate: endStr, dateFormat: "Y-m-d", locale: "es", theme: "dark" });
-        flatpickr("#modal-fecha", { defaultDate: today, dateFormat: "Y-m-d", locale: "es", theme: "dark" });
-        
-        window.cargarDatos();
-    }
+    wireUI();
+    await cargarDatos();
 
-    window.cargarDatos = function() {
-       const start = document.getElementById('filter-start-fin').value;
-       const end = document.getElementById('filter-end-fin').value;
-       const usr = encodeURIComponent(sessionStorage.getItem('usuarioActivo') || 'SISTEMA');
-       document.getElementById('tree-root').innerHTML = '<div style="padding:40px; text-align:center; color:var(--text-sec)"><div style="margin-bottom:5px; font-size:16px;">⚡</div>Actualizando Balance...</div>';
-       
-       fetch(`${API_URL}?action=getfinancetree&k=${k}&start=${start}&end=${end}&t=${new Date().getTime()}&api_key=${API_KEY}&usuario=${usr}`)
-       .then(r => r.json())
-       .then(data => {
-           globalData = data;
-           currentSummary = data.summary;
-           updateDashboardValues(currentSummary.ingresos, currentSummary.gastos, currentSummary.total, false);
-           renderTree(data.tree);
-           setupDatalists(data.options);
-           window.setTreeView('L1');
-       })
-       .catch(e => { document.getElementById('tree-root').innerHTML = '<div style="color:var(--danger); text-align:center; padding:20px;">Error de conexión. Revisa consola.</div>'; });
-    };
-
-    function renderTree(tree) {
-       let html = '';
-       if (Object.keys(tree).length === 0) { document.getElementById('tree-root').innerHTML = '<div style="padding:40px; text-align:center; color:var(--text-sec)">Sin registros.</div>'; return; }
-       
-       for (let l1 in tree) {
-         const colorClassL1 = tree[l1].total >= 0 ? 'val-pos' : 'val-neg';
-         const l1TotalStr = formatMoneyWithTriangle(tree[l1].total);
-         
-         html += `<details class="l1-details">
-           <summary><div style="display:flex; align-items:center;"><input type="checkbox" class="parent-check" style="margin-right:10px; transform:scale(1.2); accent-color:var(--accent);" onchange="window.toggleChildren(this)"><span class="l1-name">${l1}</span></div><span data-original="${tree[l1].total}" class="${colorClassL1}" style="font-family:'Outfit', monospace; font-weight:800;">${l1TotalStr}</span></summary>`;
-         
-         for (let l2 in tree[l1].subs) {
-           let sub = tree[l1].subs[l2];
-           const colorClassL2 = sub.total >= 0 ? 'val-pos' : 'val-neg';
-           const l2TotalStr = formatMoneyWithTriangle(sub.total);
-           
-           html += `<div class="l2-container"><details class="l2-details"> <summary><div style="display:flex; align-items:center;"><input type="checkbox" class="parent-check" style="margin-right:10px; accent-color:#aaa;" onchange="window.toggleChildren(this)"><span class="l2-name">${l2}</span></div><span data-original="${sub.total}" class="${colorClassL2}" style="font-size:11px; font-weight:700; font-family:'Outfit', monospace">${l2TotalStr}</span></summary><div class="table-responsive"><table>`;
-           
-           sub.items.forEach(item => {
-             let safeDet = item.detalle.replace(/"/g, '"');
-             let isEgreso = (item.monto < 0 || item.tipo === 'EGRESO');
-             let absMonto = Math.abs(item.monto);
-             let signVal = isEgreso ? -absMonto : absMonto; 
-             
-             let rowClass = isEgreso ? 'row-egreso' : 'row-ingreso';
-             let icon = isEgreso ? '▼' : '▲';
-             let colorClassL3 = isEgreso ? 'val-neg' : 'val-pos'; 
-
-             html += `<tr class="${rowClass}" ondblclick="window.openModal('edit', '${item.id}', '${item.fecha}', '${l1}', '${l2}', '${safeDet}', '${signVal}', '${isEgreso ? 'EGRESO' : 'INGRESO'}')">
-               <td width="30" style="text-align:center"><input type="checkbox" class="item-check" value="${signVal}" onchange="window.calcSelection()"></td>
-               <td width="70" class="col-fecha">${item.fecha}</td>
-               <td class="col-desc">${item.detalle}</td>
-               <td class="col-monto ${colorClassL3}">${icon} $ ${formatMoney(absMonto)}</td>
-             </tr>`;
-           });
-           html += `</table></div></details></div>`;
-         } 
-         html += `</details>`;
-       } 
-       document.getElementById('tree-root').innerHTML = html;
-    }
-
-    window.setTipo = function(tipo) {
-        document.getElementById('modal-tipo').value = tipo;
-        const inputMonto = document.getElementById('monto');
-        const btnIngreso = document.getElementById('btn-ingreso');
-        const btnEgreso = document.getElementById('btn-egreso');
-        
-        if (tipo === 'INGRESO') {
-            btnIngreso.classList.add('active');
-            btnEgreso.classList.remove('active');
-            inputMonto.style.backgroundColor = 'rgba(45, 212, 191, 0.1)';
-            inputMonto.style.borderColor = 'var(--success-light)';
-            inputMonto.style.color = 'var(--success-light)';
-        } else {
-            btnEgreso.classList.add('active');
-            btnIngreso.classList.remove('active');
-            inputMonto.style.backgroundColor = 'rgba(255, 71, 87, 0.1)';
-            inputMonto.style.borderColor = 'var(--danger)';
-            inputMonto.style.color = 'var(--danger)';
-        }
-        window.checkDiff(); 
-    };
-
-    window.openModal = function(mode, id, fecha, l1, l2, det, monto_math, tipo) {
-        const m = document.getElementById('modal');
-        const title = document.getElementById('modal-title');
-        const btn = document.getElementById('btn-main');
-        const pinArea = document.getElementById('pin-area');
-        
-        pinArea.style.display = 'none';
-        deleteRequested = false;
-
-        if (mode === 'create') {
-            currentEditMode = false;
-            document.body.classList.remove('edit-mode');
-            document.getElementById('expenseForm').reset();
-            window.setTipo('EGRESO');
-            document.getElementById('orig-amount').value = '';
-            title.innerText = "Nuevo Registro";
-            btn.innerText = "GUARDAR";
-            document.getElementById('btn-del').style.display = 'none';
-            document.querySelector('.modal-content').style.borderColor = 'var(--glass-border)';
-            flatpickr("#modal-fecha", { defaultDate: new Date(), dateFormat: "Y-m-d", locale: "es", theme: "dark" });
-            
-            document.getElementById('multipago-container').style.display = 'block';
-            document.getElementById('monto').readOnly = true; 
-            document.getElementById('list-depo').innerHTML = '';
-            document.getElementById('list-trans').innerHTML = '';
-            window.addPayRow('depo');
-            window.addPayRow('trans');
-            
-        } else {
-            currentEditMode = true;
-            document.body.classList.add('edit-mode');
-            
-            document.getElementById('edit-id').value = id;
-            document.getElementById('orig-amount').value = monto_math;
-            window.setTipo(tipo || (monto_math < 0 ? 'EGRESO' : 'INGRESO'));
-            
-            let dateObj = new Date();
-            if(fecha && fecha.includes('/')) {
-                const parts = fecha.split('/');
-                dateObj = new Date(parts[2], parts[1]-1, parts[0]);
+    if (deepArqueo) {
+        ampliarFiltroParaArqueo(deepArqueo);
+        aplicarFiltro();
+        setTreeView('ARQ');
+        setTimeout(() => {
+            window.openArqueoModal(deepArqueo);
+            const fila = [...document.querySelectorAll('tr[data-cierre]')]
+                .find(tr => tr.dataset.cierre === deepArqueo);
+            if (fila) {
+                fila.classList.add('row-highlight');
+                fila.scrollIntoView({ block: 'center', behavior: 'smooth' });
             }
-            flatpickr("#modal-fecha", { defaultDate: dateObj, dateFormat: "Y-m-d", locale: "es", theme: "dark" });
-            
-            document.getElementById('input_l1').value = l1;
-            window.updateDatalistL2();
-            document.getElementById('input_l2').value = l2;
-            document.getElementById('l3').value = det;
-            document.getElementById('monto').value = Math.abs(parseFloat(monto_math));
-            
-            title.innerText = "Modificar Registro #" + id.substr(0,4);
-            btn.innerText = "SOLICITAR CAMBIO 🔒";
-            document.getElementById('btn-del').style.display = 'block';
-            document.querySelector('.modal-content').style.borderColor = 'var(--accent-edit)';
-            
-            document.getElementById('multipago-container').style.display = 'none';
-            document.getElementById('monto').readOnly = false;
+        }, 80);
+    }
+}
+
+function wireUI() {
+    $('btnVolver').onclick = () => window.volver();
+    $('btnTheme').onclick = () => window.toggleTheme();
+
+    $('fab-btn').onclick = () => window.openModal('create');
+    $('btn-main').onclick = () => window.handleMainAction();
+    $('btn-del').onclick = () => window.reqDelete();
+    $('btn-cancel').onclick = () => window.closeModal();
+    $('btn-ingreso').onclick = () => window.setTipo('INGRESO');
+    $('btn-egreso').onclick = () => window.setTipo('EGRESO');
+
+    $('pay-efvo').addEventListener('input', () => window.calcTotalMonto());
+    $('monto').addEventListener('input', () => window.checkDiff());
+    $('expenseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        window.handleMainAction();
+    });
+    $('auth-pin').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            window.confirmEdit();
         }
-        m.style.display = 'flex';
-    };
+    });
 
-    window.checkDiff = function() {
-        if(!currentEditMode) return;
-        const oldValStr = document.getElementById('orig-amount').value;
-        if(!oldValStr) return;
+    $('arqueoModal').addEventListener('click', (e) => {
+        if (e.target.id === 'arqueoModal') window.closeArqueoModal();
+    });
 
-        const oldMath = parseFloat(oldValStr);
-        const newAbs = parseFloat(document.getElementById('monto').value) || 0;
-        const currentTipo = document.getElementById('modal-tipo').value;
-        const newMath = currentTipo === 'EGRESO' ? -newAbs : newAbs;
-
-        const diffContainer = document.getElementById('audit-msg');
-        
-        if(!isNaN(newMath) && newMath !== oldMath) {
-            let d = newMath - oldMath;
-            diffContainer.style.display = 'block';
-            diffContainer.innerText = `Diferencia Monetaria: ${d > 0 ? '▲ +' : '▼ -'} $ ${formatMoney(Math.abs(d))}`;
-            diffContainer.style.color = d > 0 ? 'var(--success-light)' : 'var(--danger)';
-        } else {
-            diffContainer.style.display = 'none';
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && $('arqueoModal').style.display === 'flex') {
+            window.closeArqueoModal();
         }
-    };
+    });
 
-    window.handleMainAction = function() {
-        if (!currentEditMode) { enviarDatos(); } 
-        else {
-            document.getElementById('pin-area').style.display = 'block';
-            document.getElementById('btn-main').style.display = 'none';
-            document.getElementById('btn-del').style.display = 'none';
-            deleteRequested = false;
+    $('btnTheme').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+}
+
+window.toggleTheme = function () { VM.alternarTema(); };
+
+// ---------------- Carga y normalización ----------------
+function esDeArqueo(raw) {
+    return String((raw && (raw.origen ?? raw.ORIGEN)) || '').trim().toUpperCase() === 'ARQUEO';
+}
+
+function esDeImpuesto(raw) {
+    return String((raw && (raw.origen ?? raw.ORIGEN)) || '').trim().toUpperCase() === 'IMPUESTO';
+}
+
+function esDeTransferencia(raw) {
+    return String((raw && (raw.origen ?? raw.ORIGEN)) || '').trim().toUpperCase() === 'TRANSFERENCIA';
+}
+
+function esDeCompra(raw) {
+    return String((raw && (raw.origen ?? raw.ORIGEN)) || '').trim().toUpperCase() === 'COMPRA';
+}
+
+function esDeComision(raw) {
+    return String((raw && (raw.origen ?? raw.ORIGEN)) || '').trim().toUpperCase() === 'COMISION';
+}
+
+function esAutomatico(raw) {
+    return esDeImpuesto(raw) || esDeTransferencia(raw) || esDeCompra(raw) || esDeComision(raw);
+}
+
+function avisoAutomatico(raw) {
+    if (esDeTransferencia(raw)) {
+        return '⛔ Los asientos de transferencias se administran desde Control de Transferencias y no se pueden editar ni eliminar acá.';
+    }
+    if (esDeCompra(raw)) {
+        return '⛔ Los asientos de compras se administran desde Control de Remitos y no se pueden editar ni eliminar acá.';
+    }
+    if (esDeComision(raw)) {
+        return '⛔ Los pagos de comisiones se administran desde Control de Comisiones y no se pueden editar ni eliminar acá.';
+    }
+    return '⛔ Los registros de impuesto son automáticos y no se pueden editar ni eliminar.';
+}
+
+function normalizarDoc(id, d) {
+    const fecha = fechaDeDoc(d);
+    if (!fecha) return null;
+
+    const montoRaw = num(d.monto ?? d.MONTO ?? 0);
+    const tipoRaw = String(d.tipo ?? d.TIPO ?? '').trim().toUpperCase();
+    const esEgreso = tipoRaw === 'EGRESO' || (!tipoRaw && montoRaw < 0);
+
+    const rubro = String(d.rubro ?? d.RUBRO ?? d.concepto ?? d.concepto_principal ?? 'VARIOS').trim() || 'VARIOS';
+    const subrubro = String(d.subrubro ?? d.SUBRUBRO ?? d.categoria ?? 'General').trim() || 'General';
+    const detalle = String(d.detalle ?? d.DETALLE ?? d.descripcion ?? '').trim();
+
+    const arqueoId = String(d.idCierre ?? d.ID_CIERRE ?? d.IDCIERRE ?? '').trim();
+    const origenRaw = String(d.origen ?? d.ORIGEN ?? '').trim().toUpperCase();
+    const origen = origenRaw || (arqueoId ? 'ARQUEO' : 'MANUAL');
+    const referencia = String(
+        d.referencia ?? d.REFERENCIA ?? d.idCierre ?? d.ID_CIERRE ?? d.IDCIERRE ?? ''
+    ).trim();
+
+    return {
+        id,
+        fecha,
+        rubro,
+        subrubro,
+        detalle,
+        monto: esEgreso ? -Math.abs(montoRaw) : Math.abs(montoRaw),
+        tipo: esEgreso ? 'EGRESO' : 'INGRESO',
+        origen,
+        referencia,
+        arqueoId,
+        pagos: d.pagos ?? d.PAGOS ?? null,
+        orden: ordenDeDoc(d, fecha),
+        raw: d
+    };
+}
+
+function normalizarArqueo(id, d) {
+    const fechaISO = normFecha(d.fecha ?? d.FECHA);
+    if (!fechaISO) return null;
+
+    const idCierre = String(d.idCierre ?? d.ID_CIERRE ?? d.IDCIERRE ?? id ?? '').trim() || id;
+    const sisEfectivo = round2(num(d.sisEfectivo ?? d.SIS_EFECTIVO ?? d.sis_efectivo ?? 0));
+    const sisGastos = round2(num(d.sisGastos ?? d.SIS_GASTOS ?? d.sis_gastos ?? 0));
+    const sisGastosOriginal = round2(num(d.sisGastosOriginal ?? d.SIS_GASTOS_ORIGINAL ?? sisGastos));
+    const sisTotalRaw = d.sisTotal ?? d.SIS_TOTAL ?? d.sis_total;
+    const sisTotal = round2(sisTotalRaw != null ? num(sisTotalRaw) : (sisEfectivo - sisGastos));
+    const realEfectivo = round2(num(d.realEfectivo ?? d.REAL_EFECTIVO ?? d.real_efectivo ?? 0));
+    const difRaw = d.diferencia ?? d.DIFERENCIA;
+    const diferencia = round2(difRaw != null ? num(difRaw) : (realEfectivo - sisTotal));
+
+    const movsRaw = Array.isArray(d.movimientos) ? d.movimientos
+        : Array.isArray(d.MOVIMIENTOS) ? d.MOVIMIENTOS : [];
+    const movs = movsRaw.map(x => String(x)).filter(Boolean);
+
+    const gastosRaw = Array.isArray(d.gastosDetalle) ? d.gastosDetalle
+        : Array.isArray(d.GASTOS_DETALLE) ? d.GASTOS_DETALLE : [];
+    const gastosDetalle = gastosRaw.map(g => ({
+        movId: String(g?.movId ?? g?.MOVIMIENTO_ID ?? g?.movimientoId ?? '').trim(),
+        motivo: String(g?.detalle ?? g?.motivo ?? g?.MOTIVO ?? g ?? '').trim(),
+        motivoOriginal: String(g?.motivoOriginal ?? g?.MOTIVO_ORIGINAL ?? '').trim(),
+        monto: round2(num(g?.montoAprobado ?? g?.monto ?? g?.MONTO ?? 0)),
+        montoOriginal: round2(num(g?.montoOriginal ?? g?.MONTO_ORIGINAL ?? 0)),
+        rubro: String(g?.rubro ?? g?.RUBRO ?? '').trim(),
+        subrubro: String(g?.subrubro ?? g?.SUBRUBRO ?? '').trim(),
+        estado: String(g?.estado ?? g?.ESTADO ?? '').trim().toUpperCase(),
+        chofer: String(g?.chofer ?? g?.CHOFER ?? '').trim(),
+        choferUsuario: String(g?.choferUsuario ?? g?.CHOFER_USUARIO ?? '').trim(),
+        movUsuario: String(g?.movUsuario ?? g?.MOV_USUARIO ?? '').trim()
+    })).filter(g => g.motivo || g.monto > 0);
+
+    const cantidadRaw = d.cantidadMovimientos ?? d.CANTIDAD_MOVIMIENTOS ?? d.cant_movimientos;
+    const cantidadMovimientos = Number.isFinite(Number(cantidadRaw)) && Number(cantidadRaw) >= 0
+        ? Number(cantidadRaw)
+        : movs.length;
+
+    return {
+        id,
+        idCierre,
+        fecha: fechaISO,
+        hora: String(d.hora ?? d.HORA ?? '').trim(),
+        chofer: String(d.chofer ?? d.CHOFER ?? d.usuarioChofer ?? '').trim(),
+        choferUsuario: String(d.choferUsuario ?? d.CHOFER_USUARIO ?? '').trim(),
+        auditor: String(d.auditor ?? d.AUDITOR ?? '').trim(),
+        sisEfectivo,
+        sisTransf: round2(num(d.sisTransf ?? d.SIS_TRANSF ?? d.sis_transf ?? 0)),
+        sisGastos,
+        sisGastosOriginal,
+        sisTotal,
+        realEfectivo,
+        realTransf: round2(num(d.realTransf ?? d.REAL_TRANSF ?? d.real_transf ?? 0)),
+        diferencia,
+        observaciones: String(d.observaciones ?? d.OBSERVACIONES ?? d.obs ?? '').trim(),
+        cantidadMovimientos,
+        movimientos: movs,
+        gastosDetalle,
+        origen: String(d.origen ?? d.ORIGEN ?? 'ARQUEO').trim().toUpperCase() || 'ARQUEO',
+        orden: toMs(d.creado ?? d.CREADO) || toMs(d.timestampMs ?? d.TIMESTAMPMS) || fechaMs(fechaISO),
+        raw: d
+    };
+}
+
+function esFinDeArqueo(r) {
+    return r.origen === 'ARQUEO' || !!r.arqueoId || /^ARQ-/i.test(String(r.referencia || ''));
+}
+
+function unicos(valores) {
+    return [...new Set(valores.map(v => String(v ?? '').trim()).filter(Boolean))];
+}
+
+function finalizarGrupoArqueo(g) {
+    g.dias.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+    g.fechas = [...new Set(g.dias.map(d => d.fecha))].sort();
+    g.fechaMin = g.fechas[0] || '';
+    g.fechaMax = g.fechas[g.fechas.length - 1] || '';
+    g.realTotal = round2(g.dias.reduce((a, d) => a + d.realEfectivo, 0));
+    g.sisEfectivo = round2(g.dias.reduce((a, d) => a + d.sisEfectivo, 0));
+    g.sisTransf = round2(g.dias.reduce((a, d) => a + d.sisTransf, 0));
+    g.sisGastos = round2(g.dias.reduce((a, d) => a + d.sisGastos, 0));
+    g.sisTotal = round2(g.dias.reduce((a, d) => a + d.sisTotal, 0));
+    g.difCaja = round2(g.dias.reduce((a, d) => a + d.diferencia, 0));
+    g.movsCount = g.dias.reduce((a, d) => a + (d.cantidadMovimientos || d.movimientos.length || 0), 0);
+    g.chofer = unicos(g.dias.map(d => d.chofer)).join(' / ') || '—';
+    g.choferUsuario = unicos(g.dias.map(d => d.choferUsuario)).join(' / ');
+    g.auditor = unicos(g.dias.map(d => d.auditor)).join(' / ') || '—';
+    g.hora = unicos(g.dias.map(d => d.hora)).join(' / ');
+    g.observaciones = unicos(g.dias.map(d => d.observaciones)).join(' | ');
+    g.gastosDetalle = g.dias.flatMap(d => d.gastosDetalle.map(x => ({ ...x, fecha: d.fecha })));
+    g.orden = Math.max(...g.dias.map(d => d.orden || 0), 0);
+    g.fin = null;
+    g.finMonto = 0;
+    g.conciliacion = null;
+    g.estado = 'SIN_FINANZAS';
+    return g;
+}
+
+function reconstruirArqueos() {
+    const grupos = new Map();
+
+    allArqueos.forEach(a => {
+        let g = grupos.get(a.idCierre);
+        if (!g) {
+            g = { idCierre: a.idCierre, dias: [] };
+            grupos.set(a.idCierre, g);
         }
-    };
+        g.dias.push(a);
+    });
 
-    window.reqDelete = function() {
-        document.getElementById('pin-area').style.display = 'block';
-        document.getElementById('btn-main').style.display = 'none';
-        document.getElementById('btn-del').style.display = 'none';
-        deleteRequested = true;
-        document.querySelector('#pin-area label').innerText = "🔒 PIN PARA ELIMINAR";
-        document.querySelector('#pin-area button').innerText = "CONFIRMAR BORRADO";
-        document.querySelector('#pin-area button').style.background = "var(--danger)";
-    };
+    const lista = [...grupos.values()].map(finalizarGrupoArqueo);
 
-    function enviarDatos() {
-        const btn = document.getElementById('btn-main');
-        
-        const payload = { 
-            fecha: document.getElementById('modal-fecha').value, 
-            nivel1: document.getElementById('input_l1').value, 
-            nivel2: document.getElementById('input_l2').value, 
-            nivel3: document.getElementById('l3').value, 
-            monto: document.getElementById('monto').value,
-            tipo: document.getElementById('modal-tipo').value,
-            pagos: { efectivo: 0, depositos: [], transferencias: [] }
-        };
-        
-        if (!currentEditMode) {
-            payload.pagos.efectivo = Number(document.getElementById('pay-efvo').value) || 0;
-            
-            document.querySelectorAll('#list-depo .pay-row').forEach(row => {
-                const m = Number(row.querySelector('.pay-val-depo').value) || 0;
-                const r = row.querySelector('.pay-ref-depo').value.trim() || 'S/N';
-                if(m > 0) payload.pagos.depositos.push({monto: m, ref: r});
-            });
-            
-            document.querySelectorAll('#list-trans .pay-row').forEach(row => {
-                const m = Number(row.querySelector('.pay-val-trans').value) || 0;
-                const r = row.querySelector('.pay-ref-trans').value.trim() || 'S/N';
-                if(m > 0) payload.pagos.transferencias.push({monto: m, ref: r});
-            });
-        }
-        
-        btn.innerText = "Guardando..."; btn.disabled = true;
-
-        const fd = new FormData(); 
-        fd.append('action', 'saveexpense'); 
-        fd.append('k', k); 
-        fd.append('data', JSON.stringify(payload)); 
-        fd.append('api_key', API_KEY);
-        fd.append('usuario', sessionStorage.getItem('usuarioActivo') || 'SISTEMA');
-        
-        fetch(API_URL, { method: "POST", body: fd })
-        .then(r => r.json())
-        .then(d => { 
-             if(d.status === 'success') { window.closeModal(); window.cargarDatos(); } 
-             else { alert("Error: " + JSON.stringify(d)); }
-             btn.innerText = "GUARDAR"; btn.disabled = false;
+    const finMap = new Map();
+    allRows.forEach(r => {
+        if (!esFinDeArqueo(r)) return;
+        const claves = new Set();
+        if (r.arqueoId) claves.add(String(r.arqueoId).trim());
+        if (r.referencia) claves.add(String(r.referencia).trim());
+        if (!claves.size && /^ARQ-/i.test(String(r.id))) claves.add(String(r.id).trim());
+        claves.forEach(c => {
+            if (!c) return;
+            if (!finMap.has(c)) finMap.set(c, new Map());
+            const docs = finMap.get(c);
+            if (!docs.has(r.id)) docs.set(r.id, r);
         });
+    });
+
+    lista.forEach(g => {
+        const docs = [...((finMap.get(g.idCierre) || new Map()).values())];
+        const ingreso = docs.find(r => r.origen === 'ARQUEO' && r.tipo === 'INGRESO')
+            || docs.find(r => r.tipo === 'INGRESO' && r.origen !== 'ARQUEO_GASTO' && r.origen !== 'ARQUEO_DIFERENCIA')
+            || null;
+        const gastos = docs.filter(r => r.origen === 'ARQUEO_GASTO');
+        const diferencia = docs.find(r => r.origen === 'ARQUEO_DIFERENCIA') || null;
+
+        const ingresoMonto = round2(ingreso ? Math.abs(num(ingreso.monto)) : 0);
+        const gastosTotal = round2(gastos.reduce((a, r) => a + Math.abs(num(r.monto)), 0));
+        const difMonto = diferencia ? round2(num(diferencia.monto)) : 0;
+        const neto = round2(ingresoMonto - gastosTotal + difMonto);
+
+        g.fin = ingreso || docs[0] || null;
+        g.finIngreso = ingresoMonto;
+        g.finGastos = gastosTotal;
+        g.finDiferencia = difMonto;
+        g.finNeto = neto;
+        g.finDocs = { ingreso, gastos, diferencia };
+
+        if (g.fin) {
+            g.finMonto = neto;
+            g.conciliacion = round2(neto - g.realTotal);
+            g.estado = Math.abs(g.conciliacion) > 0.01 ? 'DIF' : 'OK';
+        } else {
+            g.finMonto = 0;
+            g.conciliacion = null;
+            g.estado = 'SIN_FINANZAS';
+        }
+    });
+
+    arqueosPorCierre = new Map(lista.map(g => [g.idCierre, g]));
+
+    arqueosOrphans = [...finMap.entries()]
+        .filter(([key]) => !arqueosPorCierre.has(key))
+        .map(([key, docsMap]) => {
+            const docs = [...docsMap.values()];
+            const ingreso = docs.find(r => r.origen === 'ARQUEO' && r.tipo === 'INGRESO')
+                || docs.find(r => r.tipo === 'INGRESO')
+                || docs[0] || null;
+            const gastos = docs.filter(r => r.origen === 'ARQUEO_GASTO');
+            const diferencia = docs.find(r => r.origen === 'ARQUEO_DIFERENCIA') || null;
+            const ingresoMonto = round2(ingreso ? Math.abs(num(ingreso.monto)) : 0);
+            const gastosTotal = round2(gastos.reduce((a, r) => a + Math.abs(num(r.monto)), 0));
+            const difMonto = diferencia ? round2(num(diferencia.monto)) : 0;
+            const neto = round2(ingresoMonto - gastosTotal + difMonto);
+            const fechas = docs.map(r => r.fecha).filter(Boolean).sort();
+            return {
+                idCierre: key,
+                esSinDetalle: true,
+                fin: ingreso,
+                finMonto: neto,
+                finIngreso: ingresoMonto,
+                finGastos: gastosTotal,
+                finDiferencia: difMonto,
+                finNeto: neto,
+                finDocs: { ingreso, gastos, diferencia },
+                realTotal: 0,
+                conciliacion: null,
+                difCaja: 0,
+                fechas,
+                fechaMin: fechas[0] || '',
+                fechaMax: fechas[fechas.length - 1] || '',
+                chofer: String(ingreso?.raw?.chofer ?? ingreso?.raw?.CHOFER ?? docs[0]?.raw?.chofer ?? '').trim() || '—',
+                choferUsuario: '',
+                auditor: String(ingreso?.raw?.usuario ?? ingreso?.raw?.USUARIO ?? docs[0]?.raw?.usuario ?? '').trim() || '—',
+                hora: String(ingreso?.raw?.hora ?? ingreso?.raw?.HORA ?? '').trim(),
+                dias: [],
+                movsCount: 0,
+                sisEfectivo: 0,
+                sisTransf: 0,
+                sisGastos: gastosTotal,
+                sisTotal: 0,
+                observaciones: '',
+                gastosDetalle: gastos.map(r => ({
+                    fecha: r.fecha,
+                    motivo: r.detalle,
+                    monto: Math.abs(num(r.monto)),
+                    rubro: r.rubro,
+                    subrubro: r.subrubro,
+                    estado: 'APROBADO'
+                })),
+                estado: 'SIN_DETALLE',
+                orden: Math.max(...docs.map(r => r.orden || 0), 0) || fechaMs(fechas[0] || ''),
+                raw: ingreso?.raw || docs[0]?.raw
+            };
+        })
+        .sort((a, b) => (b.orden || 0) - (a.orden || 0));
+}
+
+async function cargarDatos() {
+    toggleLoader(true, 'LEYENDO FINANZAS...');
+    $('tree-root').innerHTML = '<div class="empty-state">Actualizando balance...</div>';
+    arqueosError = null;
+
+    try {
+        const [finRes, arqRes] = await Promise.allSettled([
+            getDocs(collection(db, 'confinanzas')),
+            getDocs(collection(db, 'arqueos'))
+        ]);
+
+        if (finRes.status === 'rejected') throw finRes.reason;
+
+        allRows = [];
+        finRes.value.forEach(d => {
+            const r = normalizarDoc(d.id, d.data());
+            if (r) allRows.push(r);
+        });
+
+        if (arqRes.status === 'fulfilled') {
+            allArqueos = [];
+            arqRes.value.forEach(d => {
+                const r = normalizarArqueo(d.id, d.data());
+                if (r) allArqueos.push(r);
+            });
+        } else {
+            console.error(arqRes.reason);
+            allArqueos = [];
+            arqueosError = arqRes.reason;
+        }
+
+        reconstruirArqueos();
+        aplicarFiltro();
+    } catch (e) {
+        console.error(e);
+        allRows = [];
+        allArqueos = [];
+        arqueosPorCierre = new Map();
+        arqueosOrphans = [];
+        $('tree-root').innerHTML = `<div class="empty-state error-state">
+            No se pudo leer <b>confinanzas</b>.<br>
+            <span class="muted">${esc(e.code || e.message || 'Error de conexión')}</span><br>
+            <span class="muted">Revisá las reglas de Firestore para esta colección.</span>
+        </div>`;
+        showToast('Error leyendo confinanzas: ' + (e.code || e.message || 'conexión'), 'error');
+    } finally {
+        toggleLoader(false);
+    }
+}
+window.cargarDatos = cargarDatos;
+
+function aplicarFiltro() {
+    let start = $('filter-start-fin').value;
+    let end = $('filter-end-fin').value;
+
+    if (start && end && start > end) {
+        [start, end] = [end, start];
+        $('filter-start-fin').value = start;
+        $('filter-end-fin').value = end;
     }
 
-    window.confirmEdit = function() {
-        const pin = document.getElementById('auth-pin').value;
-        const id = document.getElementById('edit-id').value;
-        const type = deleteRequested ? 'DELETE' : 'UPDATE';
-        
-        const payload = { 
-            fecha: document.getElementById('modal-fecha').value, 
-            nivel1: document.getElementById('input_l1').value, 
-            nivel2: document.getElementById('input_l2').value, 
-            nivel3: document.getElementById('l3').value, 
-            monto: document.getElementById('monto').value,
-            tipo: document.getElementById('modal-tipo').value
+    const rows = allRows.filter(r => {
+        if (start && r.fecha < start) return false;
+        if (end && r.fecha > end) return false;
+        return true;
+    });
+
+    treeData = construirArbol(rows);
+    currentSummary = resumir(rows);
+    globalOptions = construirOpciones(allRows);
+
+    updateDashboardValues(currentSummary.ingresos, currentSummary.gastos, currentSummary.total, false);
+    renderTree(treeData);
+    setupDatalists(globalOptions);
+    setTreeView(currentView);
+}
+
+function resumir(rows) {
+    let ingresos = 0;
+    let gastos = 0;
+
+    rows.forEach(r => {
+        if (r.monto >= 0) ingresos += r.monto;
+        else gastos += r.monto;
+    });
+
+    return { ingresos, gastos, total: ingresos + gastos };
+}
+
+function construirArbol(rows) {
+    const tree = {};
+
+    rows.forEach(r => {
+        if (!tree[r.rubro]) tree[r.rubro] = { total: 0, subs: {} };
+        tree[r.rubro].total += r.monto;
+
+        if (!tree[r.rubro].subs[r.subrubro]) {
+            tree[r.rubro].subs[r.subrubro] = { total: 0, items: [] };
+        }
+
+        const sub = tree[r.rubro].subs[r.subrubro];
+        sub.total += r.monto;
+        sub.items.push(r);
+    });
+
+    const ordenados = {};
+    Object.keys(tree).sort((a, b) => a.localeCompare(b, 'es')).forEach(l1 => {
+        const g1 = tree[l1];
+        const subs = {};
+        Object.keys(g1.subs).sort((a, b) => a.localeCompare(b, 'es')).forEach(l2 => {
+            const g2 = g1.subs[l2];
+            g2.items.sort((a, b) => {
+                const f = String(b.fecha).localeCompare(String(a.fecha));
+                return f !== 0 ? f : (b.orden - a.orden);
+            });
+            subs[l2] = g2;
+        });
+        ordenados[l1] = { total: g1.total, subs };
+    });
+
+    return ordenados;
+}
+
+function construirOpciones(rows) {
+    const map = {};
+    rows.forEach(r => {
+        if (!map[r.rubro]) map[r.rubro] = new Set();
+        map[r.rubro].add(r.subrubro);
+    });
+
+    const out = {};
+    Object.keys(map).sort((a, b) => a.localeCompare(b, 'es')).forEach(l1 => {
+        out[l1] = [...map[l1]].sort((a, b) => a.localeCompare(b, 'es'));
+    });
+    return out;
+}
+
+// ---------------- Árbol ----------------
+function renderTree(tree) {
+    const root = $('tree-root');
+    const l1Keys = Object.keys(tree);
+
+    if (!l1Keys.length) {
+        root.innerHTML = '<div class="empty-state">Sin registros en el período seleccionado.</div>';
+        return;
+    }
+
+    let html = '';
+
+    l1Keys.forEach(l1 => {
+        const g1 = tree[l1];
+        html += `<details class="l1-details">
+            <summary>
+                <div class="sum-left">
+                    <input type="checkbox" class="parent-check" data-level="l1" aria-label="Seleccionar ${escAttr(l1)}">
+                    <span class="l1-name">${esc(l1)}</span>
+                </div>
+                <span class="tree-total ${g1.total >= 0 ? 'val-pos' : 'val-neg'}" data-original="${g1.total}">${fmtTri(g1.total)}</span>
+            </summary>`;
+
+        Object.keys(g1.subs).forEach(l2 => {
+            const g2 = g1.subs[l2];
+
+            html += `<div class="l2-container"><details class="l2-details">
+                <summary>
+                    <div class="sum-left">
+                        <input type="checkbox" class="parent-check" data-level="l2" aria-label="Seleccionar ${escAttr(l2)}">
+                        <span class="l2-name">${esc(l2)}</span>
+                    </div>
+                    <span class="tree-total ${g2.total >= 0 ? 'val-pos' : 'val-neg'}" data-original="${g2.total}">${fmtTri(g2.total)}</span>
+                </summary>
+                <div class="table-responsive"><table><tbody>`;
+
+            g2.items.forEach(r => {
+                const esEgreso = r.monto < 0;
+                const rowClass = esEgreso ? 'row-egreso' : 'row-ingreso';
+                const colorClass = esEgreso ? 'val-neg' : 'val-pos';
+                const icon = esEgreso ? '▼' : '▲';
+
+                let badge = '';
+                if (r.origen === 'ARQUEO' || r.arqueoId) {
+                    const arqId = r.arqueoId || r.referencia || r.id;
+                    badge = `<button type="button" class="badge badge-arqueo badge-link" data-arqueo="${escAttr(arqId)}" title="Ver arqueo ${escAttr(arqId)}">ARQUEO</button>`;
+                } else if (r.origen === 'ARQUEO_GASTO') {
+                    badge = `<span class="badge badge-arqueo" title="Gasto aprobado en arqueo${r.referencia ? ` ${escAttr(r.referencia)}` : ''}">ARQUEO GASTO</span>`;
+                } else if (r.origen === 'ARQUEO_DIFERENCIA') {
+                    badge = `<span class="badge badge-arqueo" title="Diferencia de caja del arqueo${r.referencia ? ` ${escAttr(r.referencia)}` : ''}">ARQUEO DIF.</span>`;
+                } else if (r.origen === 'IMPUESTO') {
+                    badge = `<span class="badge badge-impuesto" title="Impuesto automático${r.referencia ? ` de ${escAttr(r.referencia)}` : ''}">IMPUESTO</span>`;
+                } else if (r.origen === 'TRANSFERENCIA') {
+                    badge = `<span class="badge badge-transferencia" title="Acreditado desde Control de Transferencias${r.referencia ? ` · ${escAttr(r.referencia)}` : ''}">TRANSFERENCIA</span>`;
+                } else if (r.origen === 'COMPRA') {
+                    badge = `<span class="badge badge-compra" title="Registrado desde Control de Remitos${r.referencia ? ` · ${escAttr(r.referencia)}` : ''}">COMPRA</span>`;
+                } else if (r.origen === 'COMISION') {
+                    badge = `<span class="badge badge-comision" title="Pagado desde Control de Comisiones${r.referencia ? ` · ${escAttr(r.referencia)}` : ''}">COMISIÓN</span>`;
+                }
+
+                html += `<tr class="${rowClass}" data-id="${escAttr(r.id)}">
+                    <td width="30" style="text-align:center">
+                        <input type="checkbox" class="item-check" value="${r.monto}" aria-label="Seleccionar registro">
+                    </td>
+                    <td width="76" class="col-fecha">${esc(fechaVisual(r.fecha))}</td>
+                    <td class="col-desc">${badge}${esc(r.detalle || '—')}</td>
+                    <td class="col-monto ${colorClass}">${icon} $ ${fmtMoney(r.monto)}</td>
+                </tr>`;
+            });
+
+            html += `</tbody></table></div></details></div>`;
+        });
+
+        html += `</details>`;
+    });
+
+    root.innerHTML = html;
+    wireTree();
+}
+
+function wireTree() {
+    const root = $('tree-root');
+
+    root.querySelectorAll('.parent-check').forEach(chk => {
+        chk.addEventListener('change', () => window.toggleChildren(chk));
+    });
+
+    root.querySelectorAll('.item-check').forEach(chk => {
+        chk.addEventListener('change', () => window.calcSelection());
+    });
+
+    root.querySelectorAll('tr[data-id]').forEach(tr => {
+        tr.addEventListener('dblclick', () => window.openModal('edit', tr.dataset.id));
+    });
+
+    root.querySelectorAll('button[data-arqueo]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.openArqueoModal(btn.dataset.arqueo);
+        });
+        btn.addEventListener('dblclick', (e) => e.stopPropagation());
+    });
+}
+
+function paintTotal(span, value) {
+    if (!span) return;
+    span.classList.remove('val-pos', 'val-neg');
+    span.classList.add(value >= 0 ? 'val-pos' : 'val-neg');
+    span.textContent = fmtTri(value);
+}
+
+window.setTreeView = function (mode) {
+    currentView = mode || 'L1';
+
+    document.querySelectorAll('.btn-view[data-view]').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === currentView);
+    });
+
+    if (currentView === 'ARQ') {
+        $('tree-root').classList.add('hidden');
+        $('arqueo-view').classList.remove('hidden');
+        renderArqueos();
+        return;
+    }
+
+    $('tree-root').classList.remove('hidden');
+    $('arqueo-view').classList.add('hidden');
+
+    const l1Details = document.querySelectorAll('.l1-details');
+    const l2Details = document.querySelectorAll('.l2-details');
+
+    if (currentView === 'L1') {
+        l1Details.forEach(d => d.removeAttribute('open'));
+        l2Details.forEach(d => d.removeAttribute('open'));
+    } else if (currentView === 'L2') {
+        l1Details.forEach(d => d.setAttribute('open', ''));
+        l2Details.forEach(d => d.removeAttribute('open'));
+    } else {
+        l1Details.forEach(d => d.setAttribute('open', ''));
+        l2Details.forEach(d => d.setAttribute('open', ''));
+    }
+};
+
+window.marcarTodo = function (estado) {
+    if (currentView === 'ARQ') {
+        showToast('La vista de arqueos no usa selección de movimientos.', 'info');
+        return;
+    }
+    document.querySelectorAll('.item-check').forEach(chk => chk.checked = estado);
+    document.querySelectorAll('.parent-check').forEach(chk => chk.checked = estado);
+    window.calcSelection();
+};
+
+// ---------------- Conciliación de arqueos ----------------
+function statusArqueoHtml(estado) {
+    const meta = {
+        OK: ['status-ok', 'OK'],
+        DIF: ['status-dif', 'DIF'],
+        SIN_FINANZAS: ['status-missing', 'SIN FINANZAS'],
+        SIN_DETALLE: ['status-nodetail', 'SIN DETALLE']
+    };
+    const [clase, texto] = meta[estado] || ['status-nodetail', estado || '—'];
+    return `<span class="status-pill ${clase}">${texto}</span>`;
+}
+
+function fmtSigned(n) {
+    const v = round2(num(n));
+    if (!v) return '$ 0,00';
+    return `${v > 0 ? '+' : '-'} $ ${fmtMoney(v)}`;
+}
+
+function rangoFechasTexto(g) {
+    if (!g || !g.fechaMin) return '—';
+    if (!g.fechaMax || g.fechaMin === g.fechaMax) return fechaVisual(g.fechaMin);
+    return `${fechaVisual(g.fechaMin)} – ${fechaVisual(g.fechaMax)}`;
+}
+
+function obtenerArqueosVisibles() {
+    const start = $('filter-start-fin').value;
+    const end = $('filter-end-fin').value;
+    const enRango = (f) => !!f && (!start || f >= start) && (!end || f <= end);
+
+    const grupos = [...arqueosPorCierre.values()].filter(g =>
+        g.fechas.some(enRango) || (g.fin && enRango(g.fin.fecha))
+    );
+
+    const huerfanos = arqueosOrphans.filter(o => enRango(o.fin.fecha));
+
+    return [...grupos, ...huerfanos].sort((a, b) =>
+        (b.orden || 0) - (a.orden || 0) || String(b.idCierre).localeCompare(String(a.idCierre))
+    );
+}
+
+function filaArqueoHtml(g) {
+    const esHuerfano = !!g.esSinDetalle;
+    const conciliacion = (g.fin && !esHuerfano && g.conciliacion != null)
+        ? (Math.abs(g.conciliacion) <= 0.01
+            ? '<span class="val-pos">✓ $ 0,00</span>'
+            : `<span class="val-neg">${fmtSigned(g.conciliacion)}</span>`)
+        : '—';
+    const caja = Math.abs(g.difCaja) > 0.01
+        ? `<span class="${g.difCaja > 0 ? 'val-pos' : 'val-neg'}">${fmtSigned(g.difCaja)}</span>`
+        : '—';
+    const meta = esHuerfano
+        ? 'Sin detalle de arqueo'
+        : `${g.dias.length} día(s) · ${g.movsCount} mov.`;
+    const finTitle = g.fin
+        ? `Ingreso ${fmtMoney(g.finIngreso)} · Gastos ${fmtMoney(g.finGastos)} · Diferencia ${fmtSigned(g.finDiferencia)} · Neto ${fmtMoney(g.finNeto)}`
+        : '';
+
+    return `<tr data-cierre="${escAttr(g.idCierre)}">
+        <td>
+            <div class="cierre-id">${esc(g.idCierre)}</div>
+            <div class="arqueo-meta">${esc(rangoFechasTexto(g))}</div>
+        </td>
+        <td>
+            <div>${esc(g.chofer || '—')}</div>
+            <div class="arqueo-meta">${esc(meta)}</div>
+        </td>
+        <td class="num">${esHuerfano ? '—' : `$ ${fmtMoney(g.realTotal)}`}</td>
+        <td class="num" title="${escAttr(finTitle)}">${g.fin ? `$ ${fmtMoney(g.finMonto)}` : '—'}</td>
+        <td class="num">${conciliacion}</td>
+        <td class="num">${caja}</td>
+        <td>${statusArqueoHtml(g.estado)}</td>
+        <td>
+            <div class="arqueo-actions">
+                <button type="button" class="btn-micro" data-arqueo="${escAttr(g.idCierre)}">Ver</button>
+            </div>
+        </td>
+    </tr>`;
+}
+
+function renderArqueos() {
+    const cont = $('arqueo-view');
+    if (!cont) return;
+
+    const filas = obtenerArqueosVisibles();
+    const grupos = filas.filter(f => !f.esSinDetalle);
+    const sinDetalle = filas.filter(f => f.esSinDetalle);
+    const ok = grupos.filter(g => g.estado === 'OK').length;
+    const dif = grupos.filter(g => g.estado === 'DIF').length;
+    const sinFin = grupos.filter(g => g.estado === 'SIN_FINANZAS').length;
+    const conDifCaja = grupos.filter(g => Math.abs(g.difCaja) > 0.01).length;
+    const totalReal = grupos.reduce((a, g) => a + g.realTotal, 0);
+    const totalFin = grupos.reduce((a, g) => a + (g.fin ? g.finMonto : 0), 0);
+    const enlaceArqueo = `arqueo.html?k=${encodeURIComponent(k || '')}`;
+    const txtSinFin = sinFin === 1 ? '1 cierre sin finanzas' : `${sinFin} cierres sin finanzas`;
+    const txtHuerfanos = sinDetalle.length
+        ? ` · ${sinDetalle.length} huérfano${sinDetalle.length === 1 ? '' : 's'}`
+        : '';
+
+    let html = `<div class="arqueo-head">
+        <div>
+            <div class="arqueo-title">Conciliación de Arqueos</div>
+            <div class="arqueo-sub">Real: $ ${fmtMoney(totalReal)} · Finanzas: $ ${fmtMoney(totalFin)} · Dif. de caja: ${fmtSigned(grupos.reduce((a, g) => a + g.difCaja, 0))}</div>
+        </div>
+        <div class="arqueo-head-actions">
+            <a class="btn-micro" href="${enlaceArqueo}" target="_blank" rel="noopener">Ir a Arqueos</a>
+            <button type="button" class="btn-micro" onclick="window.cargarDatos()">Actualizar</button>
+        </div>
+    </div>`;
+
+    if (arqueosError) {
+        html += `<div class="arqueo-warning">No se pudo leer la colección <b>arqueos</b>: ${esc(arqueosError.code || arqueosError.message || 'error de conexión')}. La conciliación puede estar incompleta.</div>`;
+    }
+
+    html += `<div class="arqueo-kpis">
+        <div class="arqueo-kpi"><span class="k">Cierres</span><span class="v">${filas.length}</span><span class="s">${grupos.length} con detalle · ${sinDetalle.length} sin detalle</span></div>
+        <div class="arqueo-kpi"><span class="k">Conciliados</span><span class="v" style="color:var(--success-light)">${ok}</span><span class="s">${ok === 1 ? 'cierre OK' : 'cierres OK'}</span></div>
+        <div class="arqueo-kpi"><span class="k">Con diferencia</span><span class="v" style="color:var(--accent-edit)">${dif}</span><span class="s">${conDifCaja} con dif. de caja</span></div>
+        <div class="arqueo-kpi"><span class="k">Sin finanzas</span><span class="v" style="color:var(--danger)">${sinFin}</span><span class="s">${txtSinFin}${txtHuerfanos}</span></div>
+    </div>`;
+
+    if (sinDetalle.length) {
+        html += `<div class="arqueo-warning">Hay ${sinDetalle.length} registro(s) de <b>confinanzas</b> con origen ARQUEO que no tienen documentos en <b>arqueos</b>. Revisá si el cierre se borró o si el id no coincide.</div>`;
+    }
+
+    if (!filas.length) {
+        html += `<div class="empty-state" style="padding:36px 12px;">
+            No hay arqueos en el período seleccionado.<br>
+            <span class="muted">Cuando registres un cierre en Arqueo de Caja, va a aparecer acá para conciliar contra Finanzas.</span><br>
+            <a class="btn-micro" style="display:inline-flex; margin-top:12px; text-decoration:none;" href="${enlaceArqueo}" target="_blank" rel="noopener">Abrir Arqueo de Caja</a>
+        </div>`;
+        cont.innerHTML = html;
+        return;
+    }
+
+    html += `<div class="arqueo-table-wrap"><table class="arqueo-table">
+        <thead><tr>
+            <th>Cierre</th>
+            <th>Chofer / detalle</th>
+            <th class="num">Real efectivo</th>
+            <th class="num">Finanzas</th>
+            <th class="num">Conciliación</th>
+            <th class="num">Dif. caja</th>
+            <th>Estado</th>
+            <th></th>
+        </tr></thead>
+        <tbody>${filas.map(filaArqueoHtml).join('')}</tbody>
+    </table></div>`;
+
+    cont.innerHTML = html;
+
+    cont.querySelectorAll('button[data-arqueo]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.openArqueoModal(btn.dataset.arqueo);
+        });
+    });
+
+    cont.querySelectorAll('tr[data-cierre]').forEach(tr => {
+        tr.addEventListener('dblclick', () => window.openArqueoModal(tr.dataset.cierre));
+    });
+}
+
+function finanzasDetalleHtml(g) {
+    if (!g.fin) {
+        return `<div class="arqueo-warning">No hay documento en <b>confinanzas</b> con id <b>${esc(g.idCierre)}</b>. El cierre no impactó en finanzas o el registro fue eliminado.</div>`;
+    }
+
+    const ingreso = g.finDocs?.ingreso || g.fin;
+    const gastos = g.finDocs?.gastos || [];
+    const diferencia = g.finDocs?.diferencia || null;
+    const detalle = String(ingreso?.detalle || '').trim();
+    const gastosRows = gastos.length
+        ? `<div class="arqueo-modal-label">Gastos registrados en Finanzas</div>
+            <div style="overflow-x:auto">
+            <table class="arqueo-detail-days"><thead><tr>
+                <th>Rubro / Subrubro</th><th>Detalle</th><th class="num">Monto</th>
+            </tr></thead><tbody>
+            ${gastos.map(r => `<tr>
+                <td>${esc(r.rubro || '—')}<div class="arqueo-meta">${esc(r.subrubro || '—')}</div></td>
+                <td>${esc(r.detalle || '—')}</td>
+                <td class="num val-neg">- $ ${fmtMoney(Math.abs(num(r.monto)))}</td>
+            </tr>`).join('')}
+            </tbody></table></div>`
+        : '';
+
+    return `<div class="arqueo-detail-obs" style="border-left-color:var(--success-light);">
+        <b>Registro en finanzas</b> ${statusArqueoHtml(g.estado)}<br>
+        Ingreso bruto: <b>$ ${fmtMoney(g.finIngreso)}</b> · Gastos: <b class="val-neg">$ ${fmtMoney(g.finGastos)}</b> · Diferencia: <b>${fmtSigned(g.finDiferencia)}</b> · Neto: <b>$ ${fmtMoney(g.finNeto)}</b><br>
+        Fecha: ${esc(fechaVisual(ingreso?.fecha || g.fin.fecha))} · Usuario: ${esc(ingreso?.raw?.usuario ?? ingreso?.raw?.USUARIO ?? '—')}
+        ${detalle ? `<div style="margin-top:6px; color:var(--text-sec);">${esc(detalle)}</div>` : ''}
+        ${gastosRows}
+        ${diferencia ? `<div class="arqueo-detail-obs" style="margin-top:8px; border-left-color:var(--accent-edit);"><b>Diferencia de caja:</b><br>${esc(diferencia.detalle || '—')}</div>` : ''}
+    </div>`;
+}
+
+function detalleArqueoHtml(g) {
+    if (g.esSinDetalle) {
+        return {
+            sub: `${g.idCierre} · ${fechaVisual(g.fechaMin)} · Sin detalle de arqueo`,
+            body: `<div class="arqueo-warning">Este registro de finanzas tiene origen ARQUEO, pero no existe ningún documento en <b>arqueos</b> con el mismo idCierre. Puede ser un cierre viejo, un registro manual con id de arqueo o un cierre eliminado.</div>
+                <div class="arqueo-detail-grid">
+                    <div class="item"><span class="k">Monto en finanzas</span><span class="v">$ ${fmtMoney(g.finMonto)}</span></div>
+                    <div class="item"><span class="k">Fecha</span><span class="v">${esc(fechaVisual(g.fechaMin))}</span></div>
+                    <div class="item"><span class="k">Estado</span><span class="v">${statusArqueoHtml(g.estado)}</span></div>
+                </div>
+                ${finanzasDetalleHtml(g)}`
         };
+    }
 
-        const fd = new FormData();
-        fd.append('action', 'modify'); fd.append('k', k);
-        fd.append('type', type); fd.append('id', id);
-        fd.append('pin', pin); fd.append('data', JSON.stringify(payload));
-        fd.append('api_key', API_KEY);
-        fd.append('usuario', sessionStorage.getItem('usuarioActivo') || 'SISTEMA');
+    const dias = g.dias.map(d => {
+        const dif = round2(d.diferencia);
+        return `<tr>
+            <td>${esc(fechaVisual(d.fecha))}</td>
+            <td class="num">$ ${fmtMoney(d.sisTotal)}</td>
+            <td class="num">$ ${fmtMoney(d.realEfectivo)}</td>
+            <td class="num ${Math.abs(dif) > 0.01 ? (dif < 0 ? 'val-neg' : 'val-pos') : ''}">${Math.abs(dif) > 0.01 ? fmtSigned(dif) : '—'}</td>
+            <td class="num">${d.cantidadMovimientos || d.movimientos.length || 0}</td>
+        </tr>`;
+    }).join('');
 
-        fetch(API_URL, { method: "POST", body: fd })
-        .then(r => r.json())
-        .then(d => {
-            if(d.status === 'success') {
-                window.closeModal(); window.cargarDatos();
-            } else {
-                alert("ERROR: " + d.message);
-                document.getElementById('auth-pin').value = '';
-            }
-        });
+    const gastos = g.gastosDetalle.length
+        ? `<div style="margin-top:12px;"><div class="arqueo-modal-label">Gastos del arqueo</div>
+            <div style="overflow-x:auto">
+            <table class="arqueo-detail-days"><thead><tr><th>Fecha</th><th>Detalle</th><th>Categoría</th><th>Estado</th><th class="num">Monto</th></tr></thead><tbody>
+            ${g.gastosDetalle.map(x => `<tr>
+                <td>${esc(fechaVisual(x.fecha))}</td>
+                <td>${esc(x.motivo || '—')}</td>
+                <td>${esc(x.rubro || '—')}<div class="arqueo-meta">${esc(x.subrubro || '—')}</div></td>
+                <td>${esc(x.estado || '—')}</td>
+                <td class="num ${x.estado === 'ELIMINADO' ? 'val-neg' : ''}">${x.estado === 'ELIMINADO' ? 'ELIMINADO' : `- $ ${fmtMoney(x.monto)}`}</td>
+            </tr>`).join('')}
+            </tbody></table></div></div>`
+        : '';
+
+    const obs = g.observaciones
+        ? `<div class="arqueo-detail-obs"><b>Observaciones:</b><br>${esc(g.observaciones)}</div>`
+        : '';
+
+    const movs = g.dias.flatMap(d => d.movimientos);
+    const movsHtml = movs.length
+        ? `<details style="margin-top:10px;"><summary style="cursor:pointer; color:var(--text-sec); font-size:10px; font-weight:700;">Ver IDs de movimientos (${movs.length})</summary>
+            <div class="arqueo-movs">${movs.map(m => `<span>${esc(m)}</span>`).join('')}</div></details>`
+        : '';
+
+    return {
+        sub: `${g.idCierre} · ${rangoFechasTexto(g)} · ${g.chofer}`,
+        body: `<div class="arqueo-detail-grid">
+            <div class="item"><span class="k">Efectivo real</span><span class="v">$ ${fmtMoney(g.realTotal)}</span></div>
+            <div class="item"><span class="k">Finanzas</span><span class="v">${g.fin ? `$ ${fmtMoney(g.finMonto)}` : 'Sin registro'}</span></div>
+            <div class="item"><span class="k">Conciliación</span><span class="v">${g.fin ? (Math.abs(g.conciliacion) <= 0.01 ? '✓ $ 0,00' : fmtSigned(g.conciliacion)) : '—'}</span></div>
+            <div class="item"><span class="k">Diferencia de caja</span><span class="v">${Math.abs(g.difCaja) <= 0.01 ? '—' : fmtSigned(g.difCaja)}</span></div>
+            <div class="item"><span class="k">Días / movimientos</span><span class="v">${g.dias.length} / ${g.movsCount}</span></div>
+            <div class="item"><span class="k">Estado</span><span class="v">${statusArqueoHtml(g.estado)}</span></div>
+        </div>
+        <div class="arqueo-modal-label">Días cerrados</div>
+        <table class="arqueo-detail-days"><thead><tr>
+            <th>Fecha</th><th class="num">Sistema</th><th class="num">Real</th><th class="num">Diferencia</th><th class="num">Movs.</th>
+        </tr></thead><tbody>${dias}</tbody></table>
+        ${gastos}
+        ${obs}
+        ${finanzasDetalleHtml(g)}
+        ${movsHtml}
+        <div style="margin-top:12px; color:var(--text-sec); font-size:9px;">
+            Auditor: ${esc(g.auditor)}${g.hora ? ` · Hora: ${esc(g.hora)}` : ''}
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
+            <a class="btn-micro" style="text-decoration:none;" href="arqueo.html?k=${encodeURIComponent(k || '')}" target="_blank" rel="noopener">Abrir módulo de Arqueos</a>
+        </div>`
     };
+}
 
-    window.openPinModal = function() { document.getElementById('pinModal').style.display = 'flex'; };
-    
-    window.submitPinChange = function() {
-        const oldP = document.getElementById('old-pin').value;
-        const newP = document.getElementById('new-pin').value;
-        if(newP.length < 4) { alert("El nuevo PIN debe tener 4 dígitos"); return; }
-        
-        const fd = new FormData();
-        fd.append('action', 'changepin'); fd.append('k', k); fd.append('oldPin', oldP); fd.append('newPin', newP);
-        fd.append('api_key', API_KEY);
-        fd.append('usuario', sessionStorage.getItem('usuarioActivo') || 'SISTEMA');
-        
-        fetch(API_URL, { method: "POST", body: fd })
-        .then(r => r.json())
-        .then(d => {
-            if(d.status === 'success') { alert("¡PIN Maestro Actualizado!"); document.getElementById('pinModal').style.display='none'; }
-            else { alert("Error: " + d.message); }
+window.openArqueoModal = function (idCierre) {
+    const id = String(idCierre || '').trim();
+    const g = arqueosPorCierre.get(id) || arqueosOrphans.find(x => x.idCierre === id);
+    if (!g) {
+        showToast('No se encontró el arqueo ' + id + '.', 'error');
+        return;
+    }
+
+    const detalle = detalleArqueoHtml(g);
+    $('arqueo-modal-title').textContent = g.esSinDetalle ? 'Registro sin detalle de arqueo' : 'Detalle del Arqueo';
+    $('arqueo-modal-sub').textContent = detalle.sub;
+    $('arqueo-modal-body').innerHTML = detalle.body;
+    $('arqueoModal').style.display = 'flex';
+};
+
+window.closeArqueoModal = function () {
+    $('arqueoModal').style.display = 'none';
+    $('arqueo-modal-body').innerHTML = '';
+};
+
+function ampliarFiltroParaArqueo(idCierre) {
+    const id = String(idCierre || '').trim();
+    const g = arqueosPorCierre.get(id) || arqueosOrphans.find(x => x.idCierre === id);
+    if (!g) return;
+
+    const fechas = [g.fechaMin, g.fechaMax, g.fin?.fecha].filter(Boolean).sort();
+    if (!fechas.length) return;
+
+    const ini = fechas[0];
+    const fin = fechas[fechas.length - 1];
+    if (!$('filter-start-fin').value || $('filter-start-fin').value > ini) $('filter-start-fin').value = ini;
+    if (!$('filter-end-fin').value || $('filter-end-fin').value < fin) $('filter-end-fin').value = fin;
+}
+
+window.toggleChildren = function (source) {
+    const parent = source.closest('details');
+    if (!parent) return;
+    parent.querySelectorAll('input[type="checkbox"]').forEach(c => {
+        c.checked = source.checked;
+    });
+    window.calcSelection();
+};
+
+function updateDashboardValues(ingresos, gastos, total, isSelectionMode) {
+    const gastosAbs = Math.abs(gastos);
+    const margen = ingresos > 0 ? ((ingresos - gastosAbs) / ingresos) * 100 : 0;
+
+    $('dash-in').textContent = fmtMoney(ingresos);
+    $('dash-out').textContent = fmtMoney(gastosAbs);
+    $('dash-total').textContent = fmtMoney(total);
+    $('dash-total').className = `value ${total >= 0 ? 'val-pos' : 'val-neg'}`;
+
+    $('dash-margen').textContent = `${margen.toFixed(1)} %`;
+    $('dash-margen').className = `value ${margen >= 0 ? 'val-pos' : 'val-neg'}`;
+
+    const cards = $('dashboard-panel').querySelectorAll('.card');
+    cards.forEach(c => c.classList.toggle('active-selection', !!isSelectionMode));
+
+    $('lbl-in').textContent = isSelectionMode ? 'INGRESOS (SEL)' : 'INGRESOS';
+    $('lbl-out').textContent = isSelectionMode ? 'EGRESOS (SEL)' : 'EGRESOS';
+    $('lbl-total').textContent = isSelectionMode ? 'BALANCE (SEL)' : 'BALANCE NETO';
+    $('lbl-margen').textContent = isSelectionMode ? 'MARGEN (SEL)' : 'MARGEN OPERATIVO';
+}
+
+window.calcSelection = function () {
+    const checks = document.querySelectorAll('.item-check:checked');
+
+    if (!checks.length) {
+        updateDashboardValues(currentSummary.ingresos, currentSummary.gastos, currentSummary.total, false);
+
+        document.querySelectorAll('.l1-details').forEach(l1 => {
+            const l1Span = l1.querySelector('summary .tree-total');
+            const origL1 = Number(l1Span?.dataset.original || 0);
+            paintTotal(l1Span, origL1);
+
+            l1.querySelectorAll('.l2-details').forEach(l2 => {
+                const l2Span = l2.querySelector('summary .tree-total');
+                const origL2 = Number(l2Span?.dataset.original || 0);
+                paintTotal(l2Span, origL2);
+            });
         });
-    };
+        return;
+    }
 
-    window.closeModal = function() { 
-        document.getElementById('modal').style.display = 'none'; 
-        document.getElementById('btn-main').style.display = 'block';
+    let selIngresos = 0;
+    let selGastos = 0;
+
+    checks.forEach(c => {
+        const v = num(c.value);
+        if (v >= 0) selIngresos += v;
+        else selGastos += v;
+    });
+
+    updateDashboardValues(selIngresos, selGastos, selIngresos + selGastos, true);
+
+    document.querySelectorAll('.l1-details').forEach(l1 => {
+        let l1Total = 0;
+
+        l1.querySelectorAll('.l2-details').forEach(l2 => {
+            let l2Total = 0;
+            l2.querySelectorAll('.item-check:checked').forEach(chk => {
+                l2Total += num(chk.value);
+            });
+            paintTotal(l2.querySelector('summary .tree-total'), l2Total);
+            l1Total += l2Total;
+        });
+
+        paintTotal(l1.querySelector('summary .tree-total'), l1Total);
+    });
+};
+
+// ---------------- Datalists ----------------
+function setupDatalists(options) {
+    const dl1 = $('list_l1');
+    dl1.innerHTML = '';
+    Object.keys(options).forEach(l1 => {
+        const op = document.createElement('option');
+        op.value = l1;
+        dl1.appendChild(op);
+    });
+}
+
+window.updateDatalistL2 = function () {
+    const val1 = $('input_l1').value.trim();
+    const dl2 = $('list_l2');
+    dl2.innerHTML = '';
+    $('input_l2').value = '';
+
+    if (globalOptions[val1]) {
+        globalOptions[val1].forEach(sub => {
+            const op = document.createElement('option');
+            op.value = sub;
+            dl2.appendChild(op);
+        });
+    }
+};
+
+// ---------------- Modal ----------------
+window.setTipo = function (tipo) {
+    $('modal-tipo').value = tipo;
+
+    const esIngreso = tipo === 'INGRESO';
+    $('btn-ingreso').classList.toggle('active', esIngreso);
+    $('btn-egreso').classList.toggle('active', !esIngreso);
+
+    const input = $('monto');
+    if (esIngreso) {
+        input.style.backgroundColor = 'rgba(45, 212, 191, 0.1)';
+        input.style.borderColor = 'var(--success-light)';
+        input.style.color = 'var(--success-light)';
+    } else {
+        input.style.backgroundColor = 'rgba(255, 71, 87, 0.1)';
+        input.style.borderColor = 'var(--danger)';
+        input.style.color = 'var(--danger)';
+    }
+
+    window.checkDiff();
+};
+
+window.addPayRow = function (type) {
+    const t = type === 'trans' ? 'trans' : 'depo';
+    payIndex++;
+    const id = `payrow-${payIndex}`;
+    const container = $(`list-${t}`);
+    if (!container) return;
+
+    const div = document.createElement('div');
+    div.className = 'pay-row';
+    div.id = id;
+    div.innerHTML = `
+        <input type="number" step="0.01" min="0" class="pay-val-${t} pay-calc-input" placeholder="Monto ($)" aria-label="Monto">
+        <input type="text" class="pay-ref-${t}" placeholder="N° Op." autocomplete="off" aria-label="Número de operación">
+        <button type="button" class="btn-del-pago" title="Quitar">✖</button>`;
+
+    const monto = div.querySelector('.pay-calc-input');
+    monto.addEventListener('input', () => window.calcTotalMonto());
+
+    div.querySelector('.btn-del-pago').addEventListener('click', () => {
+        div.remove();
+        window.calcTotalMonto();
+    });
+
+    container.appendChild(div);
+};
+
+window.calcTotalMonto = function () {
+    if (currentEditMode) return;
+
+    let total = num($('pay-efvo').value);
+    document.querySelectorAll('.pay-calc-input').forEach(inp => {
+        total += num(inp.value);
+    });
+
+    $('monto').value = total > 0 ? total.toFixed(2) : '';
+};
+
+window.checkDiff = function () {
+    if (!currentEditMode) {
+        $('audit-msg').style.display = 'none';
+        return;
+    }
+
+    const oldRaw = $('orig-amount').value;
+    if (oldRaw === '') {
+        $('audit-msg').style.display = 'none';
+        return;
+    }
+
+    const oldMath = num(oldRaw);
+    const newAbs = num($('monto').value);
+    const tipo = $('modal-tipo').value;
+    const newMath = tipo === 'EGRESO' ? -newAbs : newAbs;
+    const diff = newMath - oldMath;
+
+    const box = $('audit-msg');
+    if (Math.abs(diff) > 0.004) {
+        box.style.display = 'block';
+        box.textContent = `Diferencia Monetaria: ${diff > 0 ? '▲ +' : '▼ -'} $ ${fmtMoney(diff)}`;
+        box.style.color = diff > 0 ? 'var(--success-light)' : 'var(--danger)';
+    } else {
+        box.style.display = 'none';
+    }
+};
+
+window.openModal = function (mode, id) {
+    deleteRequested = false;
+    currentEditMode = mode === 'edit';
+    currentEditId = currentEditMode ? String(id || '') : '';
+
+    const modal = $('modal');
+    const pinArea = $('pin-area');
+    const btnMain = $('btn-main');
+    const btnDel = $('btn-del');
+    const box = document.querySelector('.modal-content');
+
+    pinArea.style.display = 'none';
+    $('auth-pin').value = '';
+    $('audit-msg').style.display = 'none';
+    btnMain.style.display = 'block';
+    btnMain.disabled = false;
+    btnDel.style.display = 'none';
+
+    if (!currentEditMode) {
         document.body.classList.remove('edit-mode');
-        document.querySelector('#pin-area label').innerText = "🔒 PIN DE AUTORIZACIÓN";
-        document.querySelector('#pin-area button').innerText = "CONFIRMAR CAMBIO";
-        document.querySelector('#pin-area button').style.background = "var(--accent-edit)";
-        document.getElementById('auth-pin').value = '';
-        document.getElementById('audit-msg').style.display = 'none';
-    };
+        $('expenseForm').reset();
+        $('edit-id').value = '';
+        $('orig-amount').value = '';
+        $('modal-fecha').value = todayISO();
+        $('input_l1').value = '';
+        $('input_l2').value = '';
+        $('l3').value = '';
+        $('monto').value = '';
+        $('pay-efvo').value = '';
+        $('list-depo').innerHTML = '';
+        $('list-trans').innerHTML = '';
 
-    window.setTreeView = function(mode) {
-        document.querySelectorAll('.btn-view').forEach(b => b.classList.remove('active'));
-        if(mode === 'L1') document.querySelectorAll('.btn-view')[0].classList.add('active');
-        if(mode === 'L2') document.querySelectorAll('.btn-view')[1].classList.add('active');
-        if(mode === 'ALL') document.querySelectorAll('.btn-view')[2].classList.add('active');
-        const l1Details = document.querySelectorAll('.l1-details');
-        const l2Details = document.querySelectorAll('.l2-details');
-        if (mode === 'L1') { l1Details.forEach(d => d.removeAttribute('open')); l2Details.forEach(d => d.removeAttribute('open')); } 
-        else if (mode === 'L2') { l1Details.forEach(d => d.setAttribute('open', '')); l2Details.forEach(d => d.removeAttribute('open')); } 
-        else if (mode === 'ALL') { l1Details.forEach(d => d.setAttribute('open', '')); l2Details.forEach(d => d.setAttribute('open', '')); }
-    };
+        window.addPayRow('depo');
+        window.addPayRow('trans');
+        window.setTipo('EGRESO');
 
-    window.marcarTodo = function(estado) {
-        document.querySelectorAll('.item-check').forEach(chk => chk.checked = estado);
-        document.querySelectorAll('.parent-check').forEach(chk => chk.checked = estado);
-        window.calcSelection();
-    };
+        $('multipago-container').style.display = 'block';
+        $('monto').readOnly = true;
+        $('modal-title').textContent = 'Nuevo Registro';
+        btnMain.textContent = 'GUARDAR';
+        if (box) box.style.borderColor = 'var(--glass-border)';
+    } else {
+        const r = allRows.find(x => x.id === currentEditId);
+        if (!r) {
+            showToast('No se encontró el registro.', 'error');
+            return;
+        }
 
-    function updateDashboardValues(ingresos, gastos, total, isSelectionMode) {
-       document.getElementById('dash-in').innerText = formatMoney(ingresos);
-       document.getElementById('dash-out').innerText = formatMoney(Math.abs(gastos));
-       document.getElementById('dash-total').innerText = formatMoney(Math.abs(total));
-       document.getElementById('dash-total').style.color = total >= 0 ? 'var(--success-light)' : 'var(--danger)';
-       
-       let gastosAbsolutos = Math.abs(gastos);
-       let margen = ingresos > 0 ? ((ingresos - gastosAbsolutos) / ingresos) * 100 : 0;
-       
-       document.getElementById('dash-margen').innerText = margen.toFixed(1) + ' %';
-       document.getElementById('dash-margen').style.color = margen >= 0 ? 'var(--success-light)' : 'var(--danger)';
+        if (esAutomatico(r.raw)) {
+            currentEditMode = false;
+            currentEditId = '';
+            $('edit-id').value = '';
+            $('orig-amount').value = '';
+            document.body.classList.remove('edit-mode');
+            showToast(avisoAutomatico(r.raw), 'error', 6000);
+            return;
+        }
 
-       const cards = document.getElementById('dashboard-panel').querySelectorAll('.card');
-       if (isSelectionMode) { 
-           cards.forEach(c => c.classList.add('active-selection')); 
-           document.getElementById('lbl-in').innerText = "INGRESOS (SEL)"; 
-           document.getElementById('lbl-out').innerText = "EGRESOS (SEL)"; 
-           document.getElementById('lbl-total').innerText = "BALANCE (SEL)"; 
-           document.getElementById('lbl-margen').innerText = "MARGEN (SEL)";
-       } else { 
-           cards.forEach(c => c.classList.remove('active-selection')); 
-           document.getElementById('lbl-in').innerText = "INGRESOS"; 
-           document.getElementById('lbl-out').innerText = "EGRESOS"; 
-           document.getElementById('lbl-total').innerText = "BALANCE NETO"; 
-           document.getElementById('lbl-margen').innerText = "MARGEN OPERATIVO";
-       }
+        document.body.classList.add('edit-mode');
+        $('edit-id').value = r.id;
+        $('orig-amount').value = r.monto;
+        $('modal-fecha').value = r.fecha;
+        $('input_l1').value = r.rubro;
+        window.updateDatalistL2();
+        $('input_l2').value = r.subrubro;
+        $('l3').value = r.detalle;
+        $('monto').value = Math.abs(r.monto).toFixed(2);
+        window.setTipo(r.tipo);
+
+        $('multipago-container').style.display = 'none';
+        $('monto').readOnly = false;
+        btnDel.style.display = 'block';
+        btnMain.textContent = 'SOLICITAR CAMBIO 🔒';
+        $('modal-title').textContent = `Modificar Registro #${String(r.id).slice(0, 4).toUpperCase()}`;
+        if (box) box.style.borderColor = 'var(--accent-edit)';
+
+        if (esDeArqueo(r.raw)) {
+            showToast('⚠️ Registro generado por un arqueo. Si lo modificás, el arqueo no se actualiza.', 'info', 6000);
+        }
     }
 
-    window.calcSelection = function() {
-       const checks = document.querySelectorAll('.item-check:checked');
-       if (checks.length === 0) { 
-           updateDashboardValues(currentSummary.ingresos, currentSummary.gastos, currentSummary.total, false);
-           document.querySelectorAll('.l1-details').forEach(l1 => {
-               const origL1 = l1.querySelector('summary > span:last-child').getAttribute('data-original');
-               if(origL1) {
-                   const colorC = parseFloat(origL1) >= 0 ? 'val-pos' : 'val-neg';
-                   l1.querySelector('summary > span:last-child').className = colorC;
-                   l1.querySelector('summary > span:last-child').innerText = formatMoneyWithTriangle(origL1);
-               }
-               l1.querySelectorAll('.l2-details').forEach(l2 => {
-                   const origL2 = l2.querySelector('summary > span:last-child').getAttribute('data-original');
-                   if(origL2) {
-                       const colorC2 = parseFloat(origL2) >= 0 ? 'val-pos' : 'val-neg';
-                       l2.querySelector('summary > span:last-child').className = colorC2;
-                       l2.querySelector('summary > span:last-child').innerText = formatMoneyWithTriangle(origL2);
-                   }
-               });
-           });
-           return; 
-       }
-       let selIngresos = 0, selGastos = 0;
-       checks.forEach(c => { let val = parseFloat(c.value); if (val >= 0) selIngresos += val; else selGastos += val; });
-       updateDashboardValues(selIngresos, selGastos, selIngresos + selGastos, true);
-       
-       document.querySelectorAll('.l1-details').forEach(l1 => {
-           let l1Total = 0;
-           l1.querySelectorAll('.l2-details').forEach(l2 => {
-               let l2Total = 0;
-               l2.querySelectorAll('.item-check:checked').forEach(chk => { l2Total += parseFloat(chk.value); });
-               
-               const colorC2 = l2Total >= 0 ? 'val-pos' : 'val-neg';
-               l2.querySelector('summary > span:last-child').className = colorC2;
-               l2.querySelector('summary > span:last-child').innerText = formatMoneyWithTriangle(l2Total);
-               l1Total += l2Total;
-           });
-           const colorC1 = l1Total >= 0 ? 'val-pos' : 'val-neg';
-           l1.querySelector('summary > span:last-child').className = colorC1;
-           l1.querySelector('summary > span:last-child').innerText = formatMoneyWithTriangle(l1Total);
-       });
+    modal.style.display = 'flex';
+    setTimeout(() => $('input_l1').focus(), 50);
+};
+
+window.handleMainAction = function () {
+    if (!currentEditMode) {
+        guardarNuevo();
+        return;
+    }
+
+    deleteRequested = false;
+    $('pin-area').style.display = 'block';
+    $('btn-main').style.display = 'none';
+    $('btn-del').style.display = 'none';
+    document.querySelector('#pin-area label').textContent = '🔒 PIN DE AUTORIZACIÓN';
+    document.querySelector('#pin-area button').textContent = 'CONFIRMAR CAMBIO';
+    document.querySelector('#pin-area button').style.background = 'var(--accent-edit)';
+    $('auth-pin').value = '';
+    setTimeout(() => $('auth-pin').focus(), 50);
+};
+
+window.reqDelete = function () {
+    const r = allRows.find(x => x.id === currentEditId);
+    if (r && esAutomatico(r.raw)) {
+        showToast(avisoAutomatico(r.raw), 'error', 6000);
+        return;
+    }
+    if (r && esDeArqueo(r.raw)) {
+        if (!confirm('Este registro fue generado por un arqueo. Si lo eliminás, el arqueo quedará sin su ingreso en finanzas. ¿Continuar?')) return;
+    }
+
+    deleteRequested = true;
+    $('pin-area').style.display = 'block';
+    $('btn-main').style.display = 'none';
+    $('btn-del').style.display = 'none';
+    document.querySelector('#pin-area label').textContent = '🔒 PIN PARA ELIMINAR';
+    document.querySelector('#pin-area button').textContent = 'CONFIRMAR BORRADO';
+    document.querySelector('#pin-area button').style.background = 'var(--danger)';
+    $('auth-pin').value = '';
+    setTimeout(() => $('auth-pin').focus(), 50);
+};
+
+window.closeModal = function () {
+    $('modal').style.display = 'none';
+    $('btn-main').style.display = 'block';
+    $('btn-main').disabled = false;
+    document.body.classList.remove('edit-mode');
+    $('pin-area').style.display = 'none';
+    document.querySelector('#pin-area label').textContent = '🔒 PIN DE AUTORIZACIÓN';
+    document.querySelector('#pin-area button').textContent = 'CONFIRMAR CAMBIO';
+    document.querySelector('#pin-area button').style.background = 'var(--accent-edit)';
+    $('auth-pin').value = '';
+    $('audit-msg').style.display = 'none';
+    currentEditMode = false;
+    deleteRequested = false;
+    currentEditId = '';
+};
+
+// ---------------- Guardar nuevo ----------------
+function leerPagos(tipo) {
+    const out = [];
+    document.querySelectorAll(`#list-${tipo} .pay-row`).forEach(row => {
+        const m = num(row.querySelector(`.pay-val-${tipo}`)?.value);
+        const ref = row.querySelector(`.pay-ref-${tipo}`)?.value.trim() || 'S/N';
+        if (m > 0) out.push({ monto: round2(m), ref });
+    });
+    return out;
+}
+
+function detalleConPagos(base, pagos) {
+    const partes = [];
+
+    if (pagos.efectivo > 0) {
+        partes.push(`Efvo: $${fmtMoney(pagos.efectivo)}`);
+    }
+    if (pagos.depositos.length) {
+        partes.push(`Dep: ${pagos.depositos.map(d => `$${fmtMoney(d.monto)} (Op:${d.ref})`).join(', ')}`);
+    }
+    if (pagos.transferencias.length) {
+        partes.push(`Transf: ${pagos.transferencias.map(t => `$${fmtMoney(t.monto)} (Op:${t.ref})`).join(', ')}`);
+    }
+
+    return partes.length ? `${base} | PAGOS: ${partes.join(' | ')}` : base;
+}
+
+function agregarCategoriaCatalogo(map, rubro, subrubro) {
+    const rubroTxt = String(rubro || '').trim();
+    const subTxt = String(subrubro || '').trim();
+    if (!rubroTxt || !subTxt) return;
+    const key = Object.keys(map).find(k => String(k).trim().toLowerCase() === rubroTxt.toLowerCase()) || rubroTxt;
+    const subs = Array.isArray(map[key]) ? map[key].slice() : [];
+    if (!subs.some(s => String(s).trim().toLowerCase() === subTxt.toLowerCase())) subs.push(subTxt);
+    map[key] = subs.sort((a, b) => String(a).localeCompare(String(b), 'es'));
+}
+
+async function actualizarCatalogoCategorias(rubro, subrubro) {
+    const rubroTxt = String(rubro || '').trim();
+    const subTxt = String(subrubro || '').trim();
+    if (!rubroTxt || !subTxt) return;
+    try {
+        const ref = doc(db, 'configuracion', 'categorias_finanzas');
+        const snap = await getDoc(ref);
+        const map = snap.exists() ? { ...(snap.data().rubros || {}) } : {};
+        agregarCategoriaCatalogo(map, rubroTxt, subTxt);
+        const b = writeBatch(db);
+        b.set(ref, { rubros: map }, { merge: true });
+        await b.commit();
+    } catch (e) {
+        console.warn('No se pudo actualizar el catálogo de categorías:', e);
+    }
+}
+
+async function guardarNuevo() {
+    if (!navigator.onLine) {
+        showToast('⛔ Necesitás internet para guardar.', 'error');
+        return;
+    }
+
+    const fecha = $('modal-fecha').value;
+    const rubro = $('input_l1').value.trim();
+    const subrubro = $('input_l2').value.trim();
+    const detalleBase = $('l3').value.trim();
+    const tipo = $('modal-tipo').value;
+    const monto = num($('monto').value);
+
+    if (!fecha) return showToast('Ingresá la fecha.', 'error');
+    if (!rubro) return showToast('Ingresá el rubro.', 'error');
+    if (!subrubro) return showToast('Ingresá el sub-rubro.', 'error');
+    if (!detalleBase) return showToast('Ingresá el detalle.', 'error');
+    if (monto <= 0) return showToast('El monto debe ser mayor a cero.', 'error');
+
+    const pagos = {
+        efectivo: round2(num($('pay-efvo').value)),
+        depositos: leerPagos('depo'),
+        transferencias: leerPagos('trans')
     };
 
-    window.toggleChildren = function(source) {
-       const parent = source.closest('details');
-       const children = parent.querySelectorAll('input[type="checkbox"]');
-       children.forEach(c => { if (c !== source) c.checked = source.checked; });
-       window.calcSelection(); 
-    };
+    const totalPagos = pagos.efectivo +
+        pagos.depositos.reduce((a, d) => a + d.monto, 0) +
+        pagos.transferencias.reduce((a, t) => a + t.monto, 0);
 
-    function setupDatalists(options) { const dl1 = document.getElementById('list_l1'); dl1.innerHTML = ''; for(let key in options) { let op = document.createElement('option'); op.value = key; dl1.appendChild(op); } }
-    
-    window.updateDatalistL2 = function() { 
-        const val1 = document.getElementById('input_l1').value; 
-        const dl2 = document.getElementById('list_l2'); 
-        dl2.innerHTML = ''; 
-        document.getElementById('input_l2').value = ''; 
-        if(globalData.options && globalData.options[val1]) { 
-            globalData.options[val1].forEach(sub => { let op = document.createElement('option'); op.value = sub; dl2.appendChild(op); }); 
-        } 
-    };
-    
-    function formatMoney(n) { return Math.abs(parseFloat(n)).toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
-    function formatMoneyWithTriangle(n) { let num = parseFloat(n); let str = formatMoney(num); return num >= 0 ? '▲ $ ' + str : '▼ $ ' + str; }
-    
-    window.toggleExportMenu = function() { const menu = document.getElementById('export-menu'); if (menu.style.display === 'block') menu.style.display = 'none'; else menu.style.display = 'block'; };
-    window.onclick = function(event) { if (!event.target.matches('.btn-export') && !event.target.matches('.theme-toggle')) { const menu = document.getElementById('export-menu'); if (menu && menu.style.display === 'block') { menu.style.display = 'none'; } } };
-    document.getElementById('btnVolver').onclick = () => window.location.replace(`inicio.html?k=${k}`);
+    if (totalPagos <= 0) return showToast('Ingresá al menos un medio de pago.', 'error');
+    if (Math.abs(totalPagos - monto) > 0.01) {
+        return showToast('El total no coincide con los medios de pago.', 'error');
+    }
 
-    window.exportarPDF = function(modo) {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
-        const domL1 = document.querySelectorAll('.l1-details');
-        let exportGroups = []; let totalIng = 0; let totalGas = 0;
-        
-        domL1.forEach(l1Node => {
-            const l1Name = l1Node.querySelector('.l1-name').innerText.trim();
-            const l2Nodes = l1Node.querySelectorAll('.l2-details');
-            let l1Group = { name: l1Name, total: 0, subs: [], items: [] };
-            let l1HasSelection = false;
-            
-            l2Nodes.forEach(l2Node => {
-                const l2Name = l2Node.querySelector('.l2-name').innerText.trim();
-                const checkedItems = l2Node.querySelectorAll('.item-check:checked');
-                let l2Group = { name: l2Name, total: 0, items: [] };
-                
-                checkedItems.forEach(chk => {
-                    const val = parseFloat(chk.value);
-                    const row = chk.closest('tr');
-                    const cols = row.querySelectorAll('td');
-                    const fecha = cols[1].innerText.trim();
-                    const detalle = cols[2].innerText.trim();
-                    
-                    l2Group.total += val;
-                    l2Group.items.push({ fecha, detalle, monto: val });
-                    l1Group.total += val;
-                    if(val >= 0) totalIng += val; else totalGas += val;
-                    l1Group.items.push({ fecha, detalle, monto: val });
-                });
-                
-                if (l2Group.items.length > 0) { l1Group.subs.push(l2Group); l1HasSelection = true; }
+    if (pagos.transferencias.length + pagos.depositos.length + 3 > MAX_BATCH) {
+        return showToast('Demasiados medios de pago para un solo registro.', 'error');
+    }
+
+    const btn = $('btn-main');
+    setBtn(btn, true, 'GUARDANDO...', 'GUARDAR');
+    toggleLoader(true, 'GUARDANDO REGISTRO...');
+
+    try {
+        const detalle = detalleConPagos(detalleBase, pagos);
+        const mainRef = doc(collection(db, 'confinanzas'));
+        const batch = writeBatch(db);
+        const ahora = Date.now();
+
+        batch.set(mainRef, {
+            id: mainRef.id,
+            fecha,
+            rubro,
+            subrubro,
+            detalle,
+            monto: round2(monto),
+            usuario: usuarioActivo,
+            tipo,
+            origen: 'MANUAL',
+            pagos,
+            timestamp: serverTimestamp(),
+            timestampMs: ahora
+        });
+
+        // Impuesto Ley 25413: 0,6% por cada transferencia.
+        const descCortaBase = detalleBase.length > 27 ? `${detalleBase.slice(0, 27)}...` : detalleBase;
+        pagos.transferencias.forEach(t => {
+            const impuesto = round2(t.monto * TAX_TRANSFERENCIA);
+            if (impuesto <= 0) return;
+
+            const taxRef = doc(collection(db, 'confinanzas'));
+            batch.set(taxRef, {
+                id: taxRef.id,
+                fecha,
+                rubro: 'CUENTA BANCARIA',
+                subrubro: 'IMPUESTO LEY 25413',
+                detalle: `${descCortaBase} | LEY 25413 (0.6% de $${fmtMoney(t.monto)}) | Op: ${t.ref}`,
+                monto: impuesto,
+                usuario: usuarioActivo,
+                tipo: 'EGRESO',
+                origen: 'IMPUESTO',
+                referencia: mainRef.id,
+                timestamp: serverTimestamp(),
+                timestampMs: ahora
             });
-            if (l1HasSelection) { exportGroups.push(l1Group); }
         });
-        
-        if (exportGroups.length === 0) { alert("Selecciona ítems para exportar."); return; }
-        
-        let bodyFinal = [];
-        exportGroups.forEach(group => {
-            bodyFinal.push([{ content: group.name.toUpperCase() + "   (" + formatMoneyWithTriangle(group.total) + ")", colSpan: 3, styles: { fillColor: [33, 33, 33], textColor: [255, 215, 0], fontStyle: 'bold', halign: 'left', cellPadding: 4, lineWidth: { bottom: 1 }, lineColor: [50, 50, 50] } }]);
-            
-            if (modo === 'jerarquico') {
-                group.subs.forEach(sub => {
-                    bodyFinal.push([{ content: "      >> " + sub.name + "   (" + formatMoneyWithTriangle(sub.total) + ")", colSpan: 3, styles: { fillColor: [240, 240, 240], textColor: [50, 50, 50], fontStyle: 'bold', halign: 'left', cellPadding: 2, fontSize: 9 } }]);
-                    sub.items.forEach(item => addItemRow(item));
-                });
-            } else { group.items.forEach(item => addItemRow(item)); }
-        });
-        
-        function addItemRow(item) {
-            bodyFinal.push([ item.fecha, item.detalle, { content: formatMoney(item.monto), styles: { textColor: item.monto < 0 ? [220, 53, 69] : [0, 80, 0], halign: 'right', fontStyle: 'bold' } } ]);
+
+        await batch.commit();
+        await actualizarCatalogoCategorias(rubro, subrubro);
+
+        showToast('✅ Registro guardado.', 'success');
+        window.closeModal();
+        await cargarDatos();
+    } catch (e) {
+        console.error(e);
+        showToast('Error al guardar: ' + (e.code || e.message || 'intente nuevamente'), 'error');
+    } finally {
+        toggleLoader(false);
+        setBtn(btn, false, 'GUARDANDO...', 'GUARDAR');
+    }
+}
+
+// ---------------- PIN ----------------
+function nuevoPin() {
+    return Math.random().toString(36).substring(2, 6).toLowerCase();
+}
+
+async function cargarImpuestosAsociados(idPrincipal) {
+    const mapa = new Map();
+
+    allRows.forEach(r => {
+        if (r.id !== idPrincipal && r.origen === 'IMPUESTO' && r.referencia === idPrincipal) {
+            mapa.set(r.id, { id: r.id, fecha: r.fecha, monto: r.monto, raw: r.raw });
         }
-        
-        doc.setFontSize(14); doc.setTextColor(40);
-        const titulo = modo === 'jerarquico' ? "Reporte Jerárquico" : "Reporte Simplificado";
-        doc.text(titulo, 14, 15);
-        doc.setFontSize(8); doc.setTextColor(100);
-        const fechaGen = new Date().toLocaleDateString();
-        doc.text(`Generado: ${fechaGen}`, 14, 20);
-        const balance = totalIng + totalGas;
-        
-        doc.autoTable({ startY: 22, head: [['INGRESOS', 'EGRESOS', 'BALANCE NETO']], body: [[formatMoney(totalIng), formatMoney(Math.abs(totalGas)), formatMoney(Math.abs(balance))]], theme: 'grid', headStyles: { fillColor: [33, 33, 33], textColor: 255, halign: 'center', fontSize: 9 }, bodyStyles: { halign: 'center', fontSize: 9, fontStyle: 'bold' }, columnStyles: { 0: { textColor: [0, 80, 0] }, 1: { textColor: [220, 53, 69] }, 2: { textColor: balance >= 0 ? [0, 80, 0] : [220, 53, 69] } }, tableWidth: 'wrap', margin: { left: 14 } });
-        doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, head: [['FECHA', 'DETALLE', 'MONTO ($)']], body: bodyFinal, theme: 'plain', styles: { fontSize: 8, cellPadding: 3, overflow: 'linebreak', lineColor: [220, 220, 220], lineWidth: 0.1 }, headStyles: { fillColor: [59, 130, 246], textColor: 255, fontStyle: 'bold' }, columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 32 } }, margin: { left: 14, right: 14 } });
-        const pageCount = doc.internal.getNumberOfPages();
-        for(let i = 1; i <= pageCount; i++) { doc.setPage(i); doc.setFontSize(7); doc.setTextColor(150); doc.text('Control Finanzas Pro', 14, doc.internal.pageSize.height - 10); doc.text(`Pág ${i}/${pageCount}`, doc.internal.pageSize.width - 20, doc.internal.pageSize.height - 10); }
-        doc.save(`Balance_${modo}_${fechaGen.replace(/\//g,'-')}.pdf`);
-    };
-    
+    });
+
+    try {
+        const snap = await getDocs(query(collection(db, 'confinanzas'), where('referencia', '==', idPrincipal)));
+        snap.forEach(d => {
+            if (d.id === idPrincipal) return;
+            const x = d.data();
+            const origen = String(x.origen ?? x.ORIGEN ?? '').trim().toUpperCase();
+            if (origen !== 'IMPUESTO') return;
+            mapa.set(d.id, {
+                id: d.id,
+                fecha: normFecha(x.fecha ?? x.FECHA),
+                monto: num(x.monto ?? x.MONTO),
+                raw: x
+            });
+        });
+    } catch (e) {
+        console.warn('No se pudieron consultar impuestos asociados:', e);
+        if (!mapa.size) {
+            showToast('No se pudieron verificar los impuestos asociados. Se usará la copia local.', 'info', 5000);
+        }
+    }
+
+    return [...mapa.values()];
+}
+
+window.confirmEdit = async function () {
+    if (!currentEditId) return showToast('No hay un registro seleccionado.', 'error');
+    if (!navigator.onLine) return showToast('⛔ Necesitás internet para modificar.', 'error');
+
+    const pin = $('auth-pin').value.trim();
+    if (!pin) return showToast('Ingresá el PIN.', 'error');
+
+    const r = allRows.find(x => x.id === currentEditId);
+    if (!r) return showToast('No se encontró el registro.', 'error');
+    if (esAutomatico(r.raw)) {
+        return showToast(avisoAutomatico(r.raw), 'error', 6000);
+    }
+
+    let fecha = r.fecha;
+    let rubro = r.rubro;
+    let subrubro = r.subrubro;
+    let detalle = r.detalle;
+    let monto = Math.abs(r.monto);
+    let tipo = r.tipo;
+
+    if (!deleteRequested) {
+        fecha = $('modal-fecha').value;
+        rubro = $('input_l1').value.trim();
+        subrubro = $('input_l2').value.trim();
+        detalle = $('l3').value.trim();
+        monto = num($('monto').value);
+        tipo = $('modal-tipo').value;
+
+        if (!fecha) return showToast('Ingresá la fecha.', 'error');
+        if (!rubro) return showToast('Ingresá el rubro.', 'error');
+        if (!subrubro) return showToast('Ingresá el sub-rubro.', 'error');
+        if (!detalle) return showToast('Ingresá el detalle.', 'error');
+        if (monto <= 0) return showToast('El monto debe ser mayor a cero.', 'error');
+    }
+
+    const btn = document.querySelector('#pin-area button');
+    const normalText = deleteRequested ? 'CONFIRMAR BORRADO' : 'CONFIRMAR CAMBIO';
+    setBtn(btn, true, 'VALIDANDO...', normalText);
+    toggleLoader(true, 'VALIDANDO PIN...');
+
+    try {
+        const accion = deleteRequested ? `ELIMINAR_FINANZA ${currentEditId}` : `EDITAR_FINANZA ${currentEditId}`;
+        const p = String(pin).trim().toLowerCase();
+        const pinRef = doc(db, 'seguridad', 'pin');
+        const ref = doc(db, 'confinanzas', currentEditId);
+        const impuestosAsociados = (deleteRequested || fecha !== r.fecha)
+            ? await cargarImpuestosAsociados(currentEditId)
+            : [];
+
+        // PIN, rotación, cambio y auditoría en una sola transacción:
+        // si una escritura falla, el PIN dinámico no se consume.
+        const pinTipo = await runTransaction(db, async (tx) => {
+            const pinSnap = await tx.get(pinRef);
+            if (!pinSnap.exists()) throw new Error('No hay PIN configurado en seguridad/pin.');
+
+            const pd = pinSnap.data();
+            const dinamico = String(pd.dinamico ?? '').trim().toLowerCase();
+            const maestro = String(pd.maestro ?? '').trim().toLowerCase();
+
+            let tipoUsado = '';
+
+            if (dinamico && p === dinamico) {
+                tipoUsado = 'DINAMICO';
+                tx.update(pinRef, { dinamico: nuevoPin() });
+            } else if (maestro && p === maestro) {
+                tipoUsado = 'MAESTRO';
+            } else {
+                throw new Error('PIN inválido o ya utilizado.');
+            }
+
+            tx.set(doc(collection(db, 'historialPin')), {
+                fecha_hora: serverTimestamp(),
+                usuario: usuarioActivo,
+                accion,
+                tipo: tipoUsado
+            });
+
+            if (deleteRequested) {
+                // El registro principal y sus impuestos automáticos se eliminan
+                // en la misma transacción para no dejar egresos huérfanos.
+                tx.delete(ref);
+                impuestosAsociados.forEach(t => tx.delete(doc(db, 'confinanzas', t.id)));
+
+                tx.set(doc(collection(db, 'auditoria')), {
+                    tipo: 'ELIMINAR_FINANZA',
+                    finId: currentEditId,
+                    usuario: usuarioActivo,
+                    pinTipo: tipoUsado,
+                    antes: r.raw,
+                    impuestosEliminados: impuestosAsociados.map(t => t.id),
+                    fecha_hora: serverTimestamp()
+                });
+                tx.set(doc(collection(db, 'alarmas')), {
+                    tipo: 'ELIMINACIÓN',
+                    descripcion: `[${currentEditId}] Eliminado por ${usuarioActivo}: ${r.rubro} / ${r.subrubro} · $${fmtMoney(r.monto)}${impuestosAsociados.length ? ` · impuestos: ${impuestosAsociados.length}` : ''}`,
+                    usuario: usuarioActivo,
+                    pendiente: true,
+                    fecha_hora: serverTimestamp()
+                });
+            } else {
+                const despues = {
+                    fecha,
+                    rubro,
+                    subrubro,
+                    detalle,
+                    monto: round2(monto),
+                    tipo,
+                    usuario: usuarioActivo,
+                    editadoPor: usuarioActivo,
+                    editadoTs: serverTimestamp(),
+                    timestamp: serverTimestamp(),
+                    timestampMs: Date.now()
+                };
+
+                tx.update(ref, despues);
+
+                // Si cambia la fecha del registro principal, los impuestos
+                // asociados deben quedar en la misma fecha contable.
+                if (fecha !== r.fecha) {
+                    impuestosAsociados.forEach(t => tx.update(doc(db, 'confinanzas', t.id), { fecha }));
+                }
+
+                tx.set(doc(collection(db, 'auditoria')), {
+                    tipo: 'EDITAR_FINANZA',
+                    finId: currentEditId,
+                    usuario: usuarioActivo,
+                    pinTipo: tipoUsado,
+                    antes: r.raw,
+                    despues: {
+                        fecha,
+                        rubro,
+                        subrubro,
+                        detalle,
+                        monto: round2(monto),
+                        tipo,
+                        editadoPor: usuarioActivo,
+                        editadoMs: Date.now()
+                    },
+                    impuestosActualizados: fecha !== r.fecha ? impuestosAsociados.map(t => t.id) : [],
+                    fecha_hora: serverTimestamp()
+                });
+                tx.set(doc(collection(db, 'alarmas')), {
+                    tipo: 'MODIFICACIÓN',
+                    descripcion: `[${currentEditId}] Modificado por ${usuarioActivo}: ${rubro} / ${subrubro} · $${fmtMoney(monto)}`,
+                    usuario: usuarioActivo,
+                    pendiente: true,
+                    fecha_hora: serverTimestamp()
+                });
+            }
+
+            return tipoUsado;
+        });
+
+        if (!deleteRequested) {
+            await actualizarCatalogoCategorias(rubro, subrubro);
+        }
+
+        showToast(deleteRequested ? '🗑️ Registro eliminado.' : '✅ Registro actualizado.', 'success');
+        window.closeModal();
+        await cargarDatos();
+    } catch (e) {
+        console.error(e);
+        showToast(e.message || 'Error al validar el PIN.', 'error');
+        $('auth-pin').value = '';
+    } finally {
+        toggleLoader(false);
+        setBtn(btn, false, 'VALIDANDO...', normalText);
+    }
+};
+
+// ---------------- PIN maestro ----------------
+window.openPinModal = async function () {
+    try {
+        const snap = await getDoc(doc(db, 'seguridad', 'pin'));
+        const d = snap.exists() ? snap.data() : {};
+        const maestro = String(d.maestro ?? '').trim();
+        const existe = !!maestro;
+
+        if (!existe && !permisoActivo('USUARIOS')) {
+            showToast('⛔ Solo un usuario con permiso USUARIOS puede inicializar el PIN maestro.', 'error', 6500);
+            return;
+        }
+
+        $('pin-title').textContent = existe ? 'Cambio de PIN Maestro' : 'Inicializar PIN Maestro';
+        $('pin-hint').textContent = existe
+            ? 'Ingresá el PIN actual y el nuevo PIN de 4 dígitos.'
+            : 'No hay PIN maestro configurado. Solo un usuario con permiso USUARIOS puede crearlo.';
+        $('old-pin').disabled = !existe;
+        $('old-pin').value = '';
+        $('old-pin').placeholder = existe ? 'PIN Actual' : 'PIN Actual (no configurado)';
+        $('new-pin').value = '';
+        $('pinModal').style.display = 'flex';
+        setTimeout(() => (existe ? $('old-pin') : $('new-pin')).focus(), 50);
+    } catch (e) {
+        console.error(e);
+        showToast('No se pudo leer seguridad/pin: ' + (e.code || e.message || 'conexión'), 'error');
+    }
+};
+
+window.submitPinChange = async function () {
+    if (!navigator.onLine) return showToast('⛔ Necesitás internet para cambiar el PIN.', 'error');
+
+    const oldPin = $('old-pin').value.trim();
+    const newPin = $('new-pin').value.trim();
+
+    if (!/^\d{4}$/.test(newPin)) {
+        return showToast('El nuevo PIN debe tener exactamente 4 dígitos.', 'error');
+    }
+
+    const btn = $('btn-pin-save');
+    setBtn(btn, true, 'ACTUALIZANDO...', 'ACTUALIZAR LLAVE');
+    toggleLoader(true, 'ACTUALIZANDO PIN...');
+
+    try {
+        const pinRef = doc(db, 'seguridad', 'pin');
+
+        const accion = await runTransaction(db, async (tx) => {
+            const snap = await tx.get(pinRef);
+            const d = snap.exists() ? snap.data() : {};
+            const maestro = String(d.maestro ?? '').trim().toLowerCase();
+            const existe = !!maestro;
+
+            // Si todavía no hay PIN maestro, solo puede crearlo un usuario
+            // con permiso USUARIOS. Si ya existe, se exige el PIN actual.
+            if (!existe && !permisoActivo('USUARIOS')) {
+                throw new Error('Solo un usuario con permiso USUARIOS puede inicializar el PIN maestro.');
+            }
+            if (existe && oldPin.toLowerCase() !== maestro) {
+                throw new Error('PIN actual incorrecto.');
+            }
+
+            tx.set(pinRef, {
+                maestro: newPin,
+                actualizadoPor: usuarioActivo,
+                actualizadoTs: serverTimestamp()
+            }, { merge: true });
+
+            const tipoAccion = existe ? 'CAMBIO PIN MAESTRO' : 'INICIALIZACIÓN PIN MAESTRO';
+
+            tx.set(doc(collection(db, 'historialPin')), {
+                fecha_hora: serverTimestamp(),
+                usuario: usuarioActivo,
+                accion: tipoAccion,
+                tipo: 'MAESTRO'
+            });
+
+            tx.set(doc(collection(db, 'alarmas')), {
+                tipo: 'SEGURIDAD',
+                descripcion: `${tipoAccion} realizado por ${usuarioActivo}.`,
+                usuario: usuarioActivo,
+                pendiente: true,
+                fecha_hora: serverTimestamp()
+            });
+
+            return tipoAccion;
+        });
+
+        $('pinModal').style.display = 'none';
+        showToast(`🔑 ${accion} correcto.`, 'success');
+    } catch (e) {
+        console.error(e);
+        showToast(e.message || 'Error al cambiar el PIN.', 'error');
+    } finally {
+        toggleLoader(false);
+        setBtn(btn, false, 'ACTUALIZANDO...', 'ACTUALIZAR LLAVE');
+    }
+};
+
+// ---------------- Exportación PDF ----------------
+window.toggleExportMenu = function () {
+    $('export-menu').classList.toggle('show');
+};
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.export-wrapper')) {
+        $('export-menu').classList.remove('show');
+    }
+});
+
+window.exportarPDF = function (modo) {
+    $('export-menu').classList.remove('show');
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        return showToast('No se pudo cargar el generador de PDF.', 'error');
+    }
+
+    const { jsPDF } = window.jspdf;
+    const docPdf = new jsPDF();
+
+    if (typeof docPdf.autoTable !== 'function') {
+        return showToast('No se pudo cargar la tabla del PDF.', 'error');
+    }
+
+    const l1Nodes = document.querySelectorAll('.l1-details');
+    const exportGroups = [];
+    let totalIng = 0;
+    let totalGas = 0;
+
+    l1Nodes.forEach(l1Node => {
+        const l1Name = l1Node.querySelector('.l1-name')?.textContent.trim() || '';
+        const l2Nodes = l1Node.querySelectorAll('.l2-details');
+        const l1Group = { name: l1Name, total: 0, subs: [], items: [] };
+        let l1HasSelection = false;
+
+        l2Nodes.forEach(l2Node => {
+            const l2Name = l2Node.querySelector('.l2-name')?.textContent.trim() || '';
+            const checkedItems = l2Node.querySelectorAll('.item-check:checked');
+            const l2Group = { name: l2Name, total: 0, items: [] };
+
+            checkedItems.forEach(chk => {
+                const val = num(chk.value);
+                const row = chk.closest('tr');
+                const cols = row.querySelectorAll('td');
+                const fecha = cols[1]?.textContent.trim() || '';
+                const detalle = cols[2]?.textContent.trim() || '';
+
+                l2Group.total += val;
+                l2Group.items.push({ fecha, detalle, monto: val });
+                l1Group.total += val;
+                l1Group.items.push({ fecha, detalle, monto: val });
+
+                if (val >= 0) totalIng += val;
+                else totalGas += val;
+            });
+
+            if (l2Group.items.length) {
+                l1Group.subs.push(l2Group);
+                l1HasSelection = true;
+            }
+        });
+
+        if (l1HasSelection) exportGroups.push(l1Group);
+    });
+
+    if (!exportGroups.length) {
+        return showToast('Seleccioná al menos un ítem para exportar.', 'info');
+    }
+
+    const bodyFinal = [];
+
+    function addItemRow(item) {
+        bodyFinal.push([
+            item.fecha,
+            item.detalle,
+            {
+                content: fmtMoney(item.monto),
+                styles: {
+                    textColor: item.monto < 0 ? [220, 53, 69] : [0, 80, 0],
+                    halign: 'right',
+                    fontStyle: 'bold'
+                }
+            }
+        ]);
+    }
+
+    exportGroups.forEach(group => {
+        bodyFinal.push([{
+            content: `${group.name.toUpperCase()}   (${fmtTri(group.total)})`,
+            colSpan: 3,
+            styles: {
+                fillColor: [33, 33, 33],
+                textColor: [255, 215, 0],
+                fontStyle: 'bold',
+                halign: 'left',
+                cellPadding: 4,
+                lineWidth: { bottom: 1 },
+                lineColor: [50, 50, 50]
+            }
+        }]);
+
+        if (modo === 'jerarquico') {
+            group.subs.forEach(sub => {
+                bodyFinal.push([{
+                    content: `      >> ${sub.name}   (${fmtTri(sub.total)})`,
+                    colSpan: 3,
+                    styles: {
+                        fillColor: [240, 240, 240],
+                        textColor: [50, 50, 50],
+                        fontStyle: 'bold',
+                        halign: 'left',
+                        cellPadding: 2,
+                        fontSize: 9
+                    }
+                }]);
+                sub.items.forEach(addItemRow);
+            });
+        } else {
+            group.items.forEach(addItemRow);
+        }
+    });
+
+    const titulo = modo === 'jerarquico' ? 'Reporte Jerárquico' : 'Reporte Simplificado';
+    const fechaGen = new Date().toLocaleDateString('es-AR');
+    const balance = totalIng + totalGas;
+
+    docPdf.setFontSize(14);
+    docPdf.setTextColor(40);
+    docPdf.text(titulo, 14, 15);
+
+    docPdf.setFontSize(8);
+    docPdf.setTextColor(100);
+    docPdf.text(`Generado: ${fechaGen}`, 14, 20);
+
+    docPdf.autoTable({
+        startY: 22,
+        head: [['INGRESOS', 'EGRESOS', 'BALANCE NETO']],
+        body: [[fmtMoney(totalIng), fmtMoney(Math.abs(totalGas)), fmtMoney(Math.abs(balance))]],
+        theme: 'grid',
+        headStyles: { fillColor: [33, 33, 33], textColor: 255, halign: 'center', fontSize: 9 },
+        bodyStyles: { halign: 'center', fontSize: 9, fontStyle: 'bold' },
+        columnStyles: {
+            0: { textColor: [0, 80, 0] },
+            1: { textColor: [220, 53, 69] },
+            2: { textColor: balance >= 0 ? [0, 80, 0] : [220, 53, 69] }
+        },
+        tableWidth: 'wrap',
+        margin: { left: 14 }
+    });
+
+    docPdf.autoTable({
+        startY: docPdf.lastAutoTable.finalY + 6,
+        head: [['FECHA', 'DETALLE', 'MONTO ($)']],
+        body: bodyFinal,
+        theme: 'plain',
+        styles: {
+            fontSize: 8,
+            cellPadding: 3,
+            overflow: 'linebreak',
+            lineColor: [220, 220, 220],
+            lineWidth: 0.1
+        },
+        headStyles: { fillColor: [59, 130, 246], textColor: 255, fontStyle: 'bold' },
+        columnStyles: {
+            0: { cellWidth: 22 },
+            1: { cellWidth: 'auto' },
+            2: { cellWidth: 32 }
+        },
+        margin: { left: 14, right: 14 }
+    });
+
+    const pageCount = docPdf.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        docPdf.setPage(i);
+        docPdf.setFontSize(7);
+        docPdf.setTextColor(150);
+        docPdf.text('Control Finanzas VMGAS2', 14, docPdf.internal.pageSize.height - 10);
+        docPdf.text(`Pág ${i}/${pageCount}`, docPdf.internal.pageSize.width - 20, docPdf.internal.pageSize.height - 10);
+    }
+
+    docPdf.save(`Balance_${modo}_${fechaGen.replace(/\//g, '-')}.pdf`);
+};
   </script>
 </body>
 </html>

@@ -64,8 +64,7 @@
     color: var(--text-primary);
     display: flex;
     justify-content: center;
-    opacity: 0; 
-    transition: background 0.5s ease, color 0.5s ease, opacity 0.5s ease;
+    transition: background 0.5s ease, color 0.5s ease;
   }
 
   /* Botón flotante para cambiar tema */
@@ -218,9 +217,7 @@
   }
   .tile.finance { border-color: rgba(50, 205, 50, 0.3); } 
   .tile.audit { border-color: rgba(138, 43, 226, 0.3); }   
-  .tile.flotantes { border-color: rgba(76, 175, 80, 0.3); }
   .tile.treeview { border-color: rgba(255, 165, 0, 0.3); } 
-  .tile.micaja { border-color: rgba(45, 212, 191, 0.4); } 
   
   .badge {
     position: absolute; top: -8px; right: -8px;
@@ -270,14 +267,17 @@
   .loading-text { color: var(--accent); font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; transition: color 0.3s; }
   .loading-text.success-mode { color: var(--ok); }
 </style>
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
   <script>
-    // Aplicar tema instantáneamente
-    if(localStorage.getItem('vm_theme') !== 'dark') {
-      document.body.classList.add('light-mode');
-      localStorage.setItem('vm_theme', 'light');
-    }
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
   </script>
 
   <button class="theme-toggle" onclick="window.toggleTheme()" id="btnTheme">🌙</button>
@@ -306,11 +306,10 @@
           <span class="material-symbols-rounded tile-icon">receipt_long</span>
           <span class="title">Formulario<br>de Venta</span>
       </a>
-      <a class="tile micaja" id="tileMiCaja" onclick="window.navegar('micaja.html')" style="display:none">
-          <span class="material-symbols-rounded tile-icon">wallet</span>
+      <a class="tile" id="tileMiCaja" onclick="window.navegar('micaja.html')" style="display:none">
+          <span class="material-symbols-rounded tile-icon">payments</span>
           <span class="title">Mi Caja</span>
       </a>
-      
       <a class="tile" id="tileClientes"   onclick="window.navegar('clientes.html')" style="display:none">
           <span class="material-symbols-rounded tile-icon">group</span>
           <span class="title">Clientes</span>
@@ -332,11 +331,6 @@
           <span class="badge" id="alarmBadge" style="display:none"></span>
       </a>
       
-      <a class="tile" id="tileTablero"    onclick="window.navegar('tablero.html')" style="display:none">
-          <span class="material-symbols-rounded tile-icon">dashboard</span>
-          <span class="title">Tablero</span>
-      </a>
-      
       <a class="tile" id="tileStock"      onclick="window.navegar('controlstock.html')" style="display:none">
           <span class="material-symbols-rounded tile-icon">inventory_2</span>
           <span class="title">Control<br>Stock</span>
@@ -356,13 +350,17 @@
           <span class="material-symbols-rounded tile-icon">query_stats</span>
           <span class="title">Control<br>Finanzas</span>
       </a>
+      <a class="tile audit" id="tileInforme" onclick="window.navegar('informe-diario.html')" style="display:none">
+          <span class="material-symbols-rounded tile-icon">summarize</span>
+          <span class="title">Informe<br>Diario</span>
+      </a>
       <a class="tile treeview" id="tileTreeView" onclick="window.navegar('treeview.html')" style="display:none">
           <span class="material-symbols-rounded tile-icon">account_tree</span>
           <span class="title">Control<br>Movimientos</span>
       </a>
-      <a class="tile flotantes" id="tileFlotantes" onclick="window.navegar('index_recepcion.html')" style="display:none">
-          <span class="material-symbols-rounded tile-icon">move_to_inbox</span>
-          <span class="title">Recepción<br>Flotantes</span>
+      <a class="tile audit" id="tileTablero" onclick="window.navegar('tablero.html')" style="display:none">
+          <span class="material-symbols-rounded tile-icon">insights</span>
+          <span class="title">Tablero<br>de Comando</span>
       </a>
       <a class="tile logout" onclick="window.logout()" style="border-color: rgba(255,55,95,0.3);">
           <span class="material-symbols-rounded tile-icon">logout</span>
@@ -374,7 +372,7 @@
 <script type="module">
 // ================= IMPORTACIONES FIREBASE =================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -389,15 +387,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// API de Google Apps Script (Solo mantenida para leer Alarmas, ya que residen en Google Sheets)
-const API_GOOGLE = "https://script.google.com/macros/s/AKfycbzi1x000HsPSQsWgz65jYWDWZI3cNQoKhoU5XCKagYcqs4en-d1YzO2sbnmzWlLIa9Vvw/exec";
-
-// ================= CONFIGURACIÓN Y TIMEOUT =================
-const TIMEOUT_SESION_INACTIVIDAD = 14400000;  // 4 horas máximo de inactividad física
-
 // ================= SEGURIDAD DE ARRANQUE =================
 const params = new URLSearchParams(window.location.search);
-window.k = params.get('k') || sessionStorage.getItem('vm_token');
+window.k = VM.tokenActual();
 
 // Limpieza ninja de URL
 if (window.history.replaceState) {
@@ -429,85 +421,42 @@ window.toggleLoader = function(show, text = 'CARGANDO...', isSuccess = false) {
     if (show) overlay.classList.add('active'); else overlay.classList.remove('active');
 };
 
-window.toggleTheme = function() {
-    const isLight = document.body.classList.toggle('light-mode');
-    const btn = document.getElementById('btnTheme');
-    if (isLight) {
-        localStorage.setItem('vm_theme', 'light');
-        btn.textContent = '☀️';
-    } else {
-        localStorage.setItem('vm_theme', 'dark');
-        btn.textContent = '🌙';
-    }
-};
+window.toggleTheme = function() { VM.alternarTema(); };
 
-// Ajuste del icono inicial
-if(localStorage.getItem('vm_theme') !== 'dark') {
-    document.getElementById('btnTheme').textContent = '☀️';
-} else {
-    document.getElementById('btnTheme').textContent = '🌙';
-}
+VM.aplicarTema();
 
 window.expulsar = function() {
-    sessionStorage.clear();
-    window.location.replace('index.html');
+    VM.expulsar();
 };
 
 window.logout = function() { 
     window.toggleLoader(true, "CERRANDO SESIÓN...");
-    SessionManager.logout();
+    VM.expulsar();
 };
 
 window.navegar = function(pagina) {
     if(!window.k) return;
     window.toggleLoader(true, "CARGANDO MÓDULO...");
-    window.location.replace(`${pagina}?k=${window.k}`);
+    // href (no replace): el botón Atrás del navegador vuelve al menú.
+    window.location.href = `${pagina}?k=${encodeURIComponent(window.k)}`;
 };
 
-// ================= SISTEMA DE SESIÓN (SOLO ONLINE) =================
+// ================= SISTEMA DE SESIÓN (20 MINUTOS) =================
 const SessionManager = {
-    sessionStartTime: null,
-    lastActivityTime: null,
-    
     init() {
-        this.sessionStartTime = Date.now();
-        this.lastActivityTime = Date.now();
-        
-        // Caza la inactividad del mouse, tacto, etc.
-        ['mousemove', 'mousedown', 'touchstart', 'click', 'keydown', 'scroll'].forEach(evt => 
-            window.addEventListener(evt, () => this.recordActivity(), { passive: true })
-        );
-        
+        VM.iniciarSesion(window.k);
         window.addEventListener('offline', () => window.showToast('📴 Se cortó internet. Recuperando...', 'warning'));
         window.addEventListener('online', () => window.showToast('🔗 Conexión restaurada', 'success'));
-        
-        this.startWatchdog();
         this.updateStatus();
     },
-    
-    recordActivity() {
-        this.lastActivityTime = Date.now();
-    },
-    
-    startWatchdog() {
-        setInterval(() => {
-            const timeSinceActivity = Date.now() - this.lastActivityTime;
-            if (timeSinceActivity > TIMEOUT_SESION_INACTIVIDAD) {
-                window.showToast(`⏱️ Sesión expirada por inactividad.`, 'error');
-                this.logout();
-            }
-        }, 60000); 
-    },
-    
     updateStatus() {
         const text = document.getElementById('sessionStatus');
-        const horasDesdeInicio = Math.floor((Date.now() - this.sessionStartTime) / 3600000);
-        const minDesdeActividad = Math.floor((Date.now() - this.lastActivityTime) / 60000);
-        
-        text.textContent = `ONLINE • ${horasDesdeInicio}h activa • Inactividad: ${minDesdeActividad}m`;
+        if (!text) return;
+        const last = Number(sessionStorage.getItem('vm_last_activity')) || Date.now();
+        const minDesdeActividad = Math.floor((Date.now() - last) / 60000);
+        text.textContent = `ONLINE • Inactividad: ${minDesdeActividad}m / 20m`;
         setTimeout(() => this.updateStatus(), 30000);
     },
-    
     logout() {
         window.expulsar();
     }
@@ -518,55 +467,25 @@ let pinReal = null;
 
 async function iniciarSesion() {
     if (!window.k) return window.expulsar();
-    
-    if (!navigator.onLine) {
-        window.showToast("⛔ Sin internet. La aplicación debe operar online.", "error");
-        setTimeout(() => window.expulsar(), 2000);
-        return;
-    }
 
     try {
         document.body.style.opacity = 1;
         window.toggleLoader(true, "VERIFICANDO CREDENCIALES...");
-        
-        // 1. Buscamos el token en Firebase
-        const tokenRef = doc(db, "tokens", window.k);
-        const tokenSnap = await getDoc(tokenRef);
 
-        if (!tokenSnap.exists()) {
-            throw new Error("Token inválido o expirado");
-        }
-
-        const tokenData = tokenSnap.data();
-        const ahora = Date.now();
-
-        // 2. EL PATOVICA DEL TIEMPO (Control de expiración absoluto)
-        if (tokenData.expira && ahora > tokenData.expira) {
-            window.showToast("⏱️ El token ha vencido.", "error");
-            setTimeout(() => window.expulsar(), 1500);
-            return;
-        }
-
-        // 3. LA BOMBA DE TIEMPO (Si se vence mientras está con la pantalla abierta)
-        if (tokenData.expira) {
-            const tiempoRestante = tokenData.expira - ahora;
-            setTimeout(() => {
-                window.showToast("⏳ Sesión expirada por límite de tiempo.", "error");
-                window.expulsar();
-            }, Math.max(0, tiempoRestante));
-        }
+        // Token cacheado en sessionStorage: si está vigente no va a Firebase.
+        const tokenData = await VM.validarToken(window.k);
+        if (!tokenData || !tokenData.usuario) throw new Error("Token inválido o expirado");
 
         const username = tokenData.usuario;
 
-        // 4. Traemos los permisos del usuario de Firebase
-        const userRef = doc(db, "usuarios", username);
-        const userSnap = await getDoc(userRef);
+        // Permisos cacheados por sesión (se renuevan cada 30 minutos).
+        const userData = await VM.usuario(username);
+        if (!userData) throw new Error("Usuario no encontrado");
 
-        if (!userSnap.exists()) {
-            throw new Error("Usuario no encontrado");
+        if (sessionStorage.getItem('vm_session_expired') === '1') {
+            sessionStorage.removeItem('vm_session_expired');
+            window.showToast('⏱️ Sesión expirada por inactividad.', 'info');
         }
-
-        const userData = userSnap.data();
         
         // Guardamos el usuario en local para que el nuevo index4 lo pueda leer sin ir a Google Sheets
         localStorage.setItem('vm_usuario', userData.nombre_mostrar || username);
@@ -653,23 +572,23 @@ function renderizarInterfaz(nombre, p) {
     
     // VISIBILIDAD DE LOS MÓDULOS SEGÚN PERMISOS
     show('tileFormulario',  p.formulario !== false); 
-    show('tileMiCaja',      p.formulario !== false); 
+    show('tileMiCaja',      p.formulario);
     show('tileClientes',    p.clientes);
     show('tilePrecios',     p.precios);
     show('tileUsuarios',    p.usuarios);
     show('tileAlarmas',     p.alarmas);
-    show('tileTablero',     p.tablero);
     show('tileStock',       p.stock);
     show('tileCarga',       p.carga);
-    show('tileFinanzas',    p.finanzas);
+    show('tileFinanzas',    p.finanzas || p.confinanzas);
     show('tileConFinanzas', p.confinanzas);
+    show('tileInforme',     p.finanzas || p.confinanzas || p.tablero);
     show('tileTreeView',    p.gastos); 
-    show('tileFlotantes',   p.flotantes);
+    show('tileTablero',     p.tablero);
     
     initHoverEffects();
     
     if (p.alarmas) {
-        loadAlarmBadgeFromGoogle();
+        loadAlarmBadgeFromFirebase();
     }
 }
 
@@ -688,25 +607,26 @@ function initHoverEffects() {
     }
 }
 
-// Las alarmas siguen en Google Sheets porque los datos operativos no migraron
-async function loadAlarmBadgeFromGoogle(){
-  try{
-    const url = `${API_GOOGLE}?action=alarmascount&_=${Date.now()}`;
-    const r = await fetch(url);
-    const j = await r.json();
-    const n = Number(j?.pendientes || 0);
+// Carga ultra veloz directo desde Firebase usando getCountFromServer
+async function loadAlarmBadgeFromFirebase() {
+  try {
+    const alarmasRef = collection(db, "alarmas");
+    const q = query(alarmasRef, where("pendiente", "==", true));
+    
+    const snapshot = await getCountFromServer(q);
+    const n = snapshot.data().count;
+    
     const badge = document.getElementById('alarmBadge');
-    if (n > 0){
+    if (n > 0) {
       badge.textContent = n > 99 ? '99+' : String(n);
       badge.style.display = 'flex'; 
+    } else {
+      badge.style.display = 'none'; 
     }
-  }catch(e){}
+  } catch(e) {
+      console.error("Error cargando contador de alarmas:", e);
+  }
 }
-
-// Refrescar al volver del historial del navegador
-window.addEventListener('pageshow', function(event) {
-  if (event.persisted) window.location.reload();
-});
 
 iniciarSesion();
 </script>

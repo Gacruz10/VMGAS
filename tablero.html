@@ -16,7 +16,8 @@
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="vm-core.js?v=20261113"></script>
 
     <style>
         :root {
@@ -470,6 +471,19 @@
             padding: 8px;
             text-align: center;
         }
+
+        /* Mapa: OpenStreetMap oscurecido sin API key */
+        .leaflet-container { background: #0b1120 !important; }
+        .leaflet-tile {
+            filter: brightness(0.62) invert(1) contrast(3) hue-rotate(200deg) saturate(0.35) brightness(0.65);
+        }
+        .leaflet-control-attribution {
+            background: rgba(5,5,16,.75) !important;
+            color: #a0a0b0 !important;
+            font-size: 9px !important;
+        }
+        .leaflet-control-attribution a { color: #FFD700 !important; }
+        #mapa-calor-empty { font-family: 'Outfit', sans-serif; }
     </style>
 </head>
 
@@ -481,8 +495,7 @@
         <div class="header-top">
             <button class="btn-action" id="btnVolver">❮ Volver</button>
             <h2 class="page-title">Tablero de Comando</h2>
-            <button class="btn-action" id="btnFlota"
-                style="color: var(--accent); border-color: var(--accent); font-weight: bold;">🚚 KM FLOTA</button>
+            <button class="btn-action" id="btnFlota" style="display:none;">🚚 KM FLOTA</button>
         </div>
     </div>
 
@@ -716,7 +729,11 @@
         <div class="grid-charts">
             <div class="card" style="grid-column: 1 / -1; padding: 10px;">
                 <div class="card-title" style="padding: 0 5px;">Mapa de Calor (Ventas GPS)</div>
-                <div id="mapa-calor" style="height: 480px; width: 100%; border-radius: 8px; z-index: 1;"></div>
+                <div id="mapa-calor" style="height: 480px; width: 100%; border-radius: 8px; z-index: 1; position: relative;">
+                    <div id="mapa-calor-empty" style="position:absolute; inset:0; z-index:500; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; background:rgba(5,5,16,.55); color:#a0a0b0; font-size:13px; font-weight:700; pointer-events:none;">
+                        Sin datos GPS para el rango seleccionado.
+                    </div>
+                </div>
             </div>
 
             <div class="card" style="grid-column: 1 / -1; border-top: 2px solid #3b82f6;">
@@ -773,336 +790,784 @@
         </div>
     </div>
 
-    <script>
-        Chart.register(ChartDataLabels);
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-        const API_URL = "https://script.google.com/macros/s/AKfycbzi1x000HsPSQsWgz65jYWDWZI3cNQoKhoU5XCKagYcqs4en-d1YzO2sbnmzWlLIa9Vvw/exec";
-        const TIMEOUT_SESION = 180000;
-        const params = new URLSearchParams(window.location.search);
-        const k = params.get('k') || params.get('token');
+        const firebaseConfig = {
+            apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
+            authDomain: "vmgaslr.firebaseapp.com",
+            projectId: "vmgaslr",
+            storageBucket: "vmgaslr.firebasestorage.app",
+            messagingSenderId: "75859850089",
+            appId: "1:75859850089:web:fc551c770bbf4ae25803f8",
+            measurementId: "G-RJCWWBMBFF"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
 
-        if (!k) { window.location.replace('index.html'); }
-        if (window.history.replaceState) { window.history.replaceState({}, document.title, window.location.pathname); }
+        if (window.ChartDataLabels) Chart.register(window.ChartDataLabels);
 
-        let tIdle;
-        function resetTimer() { clearTimeout(tIdle); tIdle = setTimeout(() => window.location.replace('index.html'), TIMEOUT_SESION); }
-        ['click', 'mousemove', 'keydown', 'touchstart'].forEach(e => document.addEventListener(e, resetTimer));
-        resetTimer();
+        const $ = (id) => document.getElementById(id);
+        const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+        const pad = (n) => String(n).padStart(2, '0');
+        const norm = (v) => String(v ?? '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]/g, '');
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const k = VM.tokenActual();
+        if (!k) VM.expulsar();
+        VM.limpiarUrl();
+
+        const state = {
+            start: null, end: null, startMs: 0, endMs: 0,
+            movs: [], conf: [], cargas: [], clientes: [], usuarios: [], turnos: [],
+            patrimonio: {}, userMap: {}, clienteById: {}, lastMovByClient: {},
+            fpStart: null, fpEnd: null
+        };
 
         let chartInst = { evolucion: null, gastos: null, choferes: null, zonas: null, mix: null, gases: null, efectividad: null };
         let heatMapObj = null;
         let heatLayer = null;
         let seccionesExtraVisibles = false;
 
-        async function init() {
-            try {
-                const fd = new FormData(); fd.append('action', 'verificarsesion'); fd.append('k', k);
-                const r = await fetch(API_URL, { method: 'POST', body: fd });
-                const d = await r.json();
-                if (d.status !== 'success') throw new Error("Fallo de sesión en backend");
-                setupEntorno();
-            } catch (e) {
-                console.error(e);
-                setupEntorno();
+        // ---------------- FECHAS ----------------
+        function parseDateAny(v) {
+            if (!v) return null;
+            if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+            if (typeof v.toDate === 'function') {
+                const d = v.toDate();
+                return new Date(d.getFullYear(), d.getMonth(), d.getDate());
             }
+            if (typeof v === 'number') {
+                let d;
+                if (v > 20000 && v < 80000) {
+                    // Fecha serial de Excel/Sheets exportada como número.
+                    d = new Date(1899, 11, 30);
+                    d.setDate(d.getDate() + v);
+                } else {
+                    d = new Date(v);
+                }
+                return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            }
+            const s = String(v).trim();
+            if (!s) return null;
+            if (/^\d{5}(?:\.\d+)?$/.test(s)) return parseDateAny(Number(s));
+            if (s.includes('T')) {
+                const d = new Date(s);
+                return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            }
+            if (s.includes('-')) {
+                const p = s.split('-');
+                if (p.length === 3) {
+                    if (p[0].length === 4) return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+                    return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
+                }
+            }
+            if (s.includes('/')) {
+                const p = s.split('/');
+                if (p.length === 3) return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
+            }
+            const d = new Date(s);
+            return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
         }
 
-        function setupEntorno() {
-            document.body.style.opacity = 1;
-            const today = new Date();
-            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        function fechaKey(d) { return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; }
+        function isoKey(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 
-            flatpickr("#dash-start", { defaultDate: firstDay, dateFormat: "Y-m-d", locale: "es", theme: "dark" });
-            flatpickr("#dash-end", { defaultDate: today, dateFormat: "Y-m-d", locale: "es", theme: "dark" });
-
-            Chart.defaults.color = '#a0a0b0';
-            Chart.defaults.font.family = "'Outfit', sans-serif";
-            Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(0,0,0,0.8)';
-            Chart.defaults.plugins.tooltip.titleColor = '#FFD700';
-
-            initMap();
-            fetchTabData('riesgo');
+        function parseFH(f, h) {
+            const d = parseDateAny(f);
+            if (!d) return 0;
+            let hh = 0, mm = 0, ss = 0;
+            const hs = String(h ?? '').trim();
+            if (hs) {
+                if (!hs.includes(':') && /^\d*\.?\d+$/.test(hs)) {
+                    const frac = Number(hs);
+                    if (frac >= 0 && frac < 1) {
+                        const total = Math.round(frac * 86400);
+                        hh = Math.floor(total / 3600);
+                        mm = Math.floor((total % 3600) / 60);
+                        ss = total % 60;
+                    } else {
+                        hh = Math.floor(frac);
+                    }
+                } else {
+                    const p = hs.split(':').map(Number);
+                    hh = p[0] || 0; mm = p[1] || 0; ss = p[2] || 0;
+                }
+            }
+            d.setHours(hh, mm, ss, 0);
+            return d.getTime();
         }
 
-        document.getElementById('btnVolver').onclick = () => window.location.replace(`inicio.html?k=${k}`);
-        document.getElementById('btnFlota').onclick = () => window.location.replace(`flota.html?k=${k}`);
-
-        function setQuickDate(modo, btnElement) {
-            document.querySelectorAll('.btn-pill').forEach(b => b.classList.remove('active'));
-            btnElement.classList.add('active');
-
-            const fpStart = document.getElementById('dash-start')._flatpickr;
-            const fpEnd = document.getElementById('dash-end')._flatpickr;
-            const today = new Date();
-
-            if (modo === 'hoy') { fpStart.setDate(today); fpEnd.setDate(today); }
-            else if (modo === '7d') { const past = new Date(); past.setDate(today.getDate() - 6); fpStart.setDate(past); fpEnd.setDate(today); }
-            else if (modo === 'mes') { const firstDay = new Date(today.getFullYear(), today.getMonth(), 1); fpStart.setDate(firstDay); fpEnd.setDate(today); }
-
-            invalidateCacheAndReload();
+        function rangoDias(desde, hasta) {
+            const out = [];
+            const d = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate());
+            const fin = new Date(hasta.getFullYear(), hasta.getMonth(), hasta.getDate());
+            let guard = 0;
+            while (d <= fin && guard < 400) {
+                out.push(new Date(d));
+                d.setDate(d.getDate() + 1);
+                guard++;
+            }
+            return out;
         }
 
-        function toggleRows(btn, containerId, rowClass) {
-            const rows = document.querySelectorAll(`#${containerId} .${rowClass}`);
-            const isExpanded = btn.getAttribute('data-expanded') === 'true';
+        function fechaEnRango(m) {
+            const t = getMovTs(m);
+            return t >= state.startMs && t <= state.endMs;
+        }
 
-            if (isExpanded) {
-                rows.forEach(r => r.classList.add('hidden-row'));
-                btn.innerText = 'Ver más ⬇️';
-                btn.setAttribute('data-expanded', 'false');
+        // ---------------- CARGA DE DATOS ----------------
+        async function fetchMovimientos(desde, hasta) {
+            const dias = rangoDias(desde, hasta).map(fechaKey);
+            const chunks = [];
+            for (let i = 0; i < dias.length; i += 30) chunks.push(dias.slice(i, i + 30));
+            const salida = [];
+            const vistos = new Set();
+            for (const chunk of chunks) {
+                const snap = await getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', chunk)));
+                snap.forEach(d => {
+                    if (vistos.has(d.id)) return;
+                    vistos.add(d.id);
+                    salida.push({ id: d.id, ...d.data() });
+                });
+            }
+            return salida;
+        }
+
+        async function cargarDatos() {
+            const desdeBase = new Date(state.start.getFullYear(), state.start.getMonth(), state.start.getDate());
+            desdeBase.setMonth(desdeBase.getMonth() - 6);
+
+            const [movs, confSnap, cargaSnap, cliSnap, usrSnap, turnoSnap, patSnap] = await Promise.all([
+                fetchMovimientos(desdeBase, state.end),
+                getDocs(collection(db, 'confinanzas')),
+                getDocs(collection(db, 'ccarga')),
+                getDocs(collection(db, 'clientes')),
+                getDocs(collection(db, 'usuarios')),
+                getDocs(collection(db, 'turnos')),
+                getDoc(doc(db, 'patrimonio', 'totales'))
+            ]);
+
+            state.movs = movs;
+            state.conf = confSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.cargas = cargaSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.clientes = cliSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.usuarios = usrSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.turnos = turnoSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.patrimonio = patSnap.exists() ? patSnap.data() : {};
+
+            state.userMap = {};
+            state.usuarios.forEach(u => {
+                [u.id, u.nombre_mostrar, u.nombre_completo, u.usuario].forEach(x => {
+                    if (x) state.userMap[norm(x)] = norm(u.id);
+                });
+            });
+
+            state.clienteById = {};
+            state.clientes.forEach(c => {
+                state.clienteById[c.id] = c;
+                if (c.id_cliente) state.clienteById[c.id_cliente] = c;
+            });
+
+            state.lastMovByClient = {};
+            state.movs.forEach(m => {
+                const id = String(m.ID_CLIENTE || '').trim();
+                if (!id) return;
+                const t = getMovTs(m);
+                if (t > (state.lastMovByClient[id] || 0)) state.lastMovByClient[id] = t;
+            });
+        }
+
+        // ---------------- HELPERS DE MOVIMIENTOS / CARGAS ----------------
+        function getMovTs(m) {
+            const ms = num(m.TIMESTAMP_MS);
+            if (ms > 0) return ms;
+            return parseFH(m.FECHA, m.HORA);
+        }
+
+        function getCargaTs(c) {
+            const ms = num(c.timestampMs);
+            if (ms > 0) return ms;
+            return parseFH(c.fechaSalida ?? c.FECHA_SAL, c.horaSalida ?? c.HORA_SAL);
+        }
+
+        function getCargaLlegadaTs(c) {
+            const ms = num(c.timestampLlegadaMs);
+            if (ms > 0) return ms;
+            const t = parseFH(c.fechaLlegada ?? c.FECHA_LLEG ?? c.FECHA_SAL, c.horaLlegada ?? c.HORA_LLEG ?? c.HORA_SAL);
+            return t || Infinity;
+        }
+
+        function getVentaTotal(m) {
+            const campos = ['VS10$', 'VS15$', 'VS45$', 'VC10$', 'VC15$', 'VC45$', 'VRP10$', 'VRP15$', 'VRP45$', 'VU10$', 'VU15$', 'VU45$', 'CE10$', 'CE15$', 'CE45$'];
+            let total = 0;
+            campos.forEach(k => { total += num(m[k]); });
+            if (!total) total = num(m.TOTAL);
+            return total;
+        }
+
+        function getUnidades(m) {
+            return num(m.ALL10) + num(m.ALL15) + num(m.ALL45);
+        }
+
+        function getKilos(m) {
+            return num(m.ALL10) * 10 + num(m.ALL15) * 15 + num(m.ALL45) * 45;
+        }
+
+        function esVentaMov(m) {
+            const tipo = String(m.TIPO || '').toUpperCase();
+            if (tipo.includes('GASTO') || tipo.includes('EGRESO') || tipo.includes('RECUPERO')) return false;
+            if (tipo === 'CAUCION') return false;
+            return getVentaTotal(m) > 0 || getUnidades(m) > 0;
+        }
+
+        function parseCoords(valor) {
+            let s = String(valor || '').trim();
+            if (!s) return null;
+            if (s.includes('?q=')) s = s.split('?q=')[1];
+            const m = s.match(/(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);
+            if (!m) return null;
+            const lat = Number(m[1]);
+            const lon = Number(m[2]);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+            if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+            return { lat, lon };
+        }
+
+        function clienteDe(m) {
+            return state.clienteById[m.ID_CLIENTE] || null;
+        }
+
+        // ---------------- STOCK ----------------
+        function normalizarStock(x) {
+            const o = x || {};
+            return {
+                l10: num(o.l10 ?? o.L10), v10: num(o.v10 ?? o.V10),
+                l15: num(o.l15 ?? o.L15), v15: num(o.v15 ?? o.V15),
+                l45: num(o.l45 ?? o.L45), v45: num(o.v45 ?? o.V45)
+            };
+        }
+
+        function calcularEsperado(base, desdeMs) {
+            const acc = { ...base };
+            const cargas = state.cargas.map(c => ({
+                ...c,
+                _id: String(c.idViaje || c.id || '').trim(),
+                _sal: getCargaTs(c),
+                _lleg: getCargaLlegadaTs(c),
+                _chofer: norm(c.chofer)
+            }));
+
+            cargas.forEach(c => {
+                if (c._sal >= desdeMs) {
+                    acc.l10 += num(c.lL10) - num(c.sL10);
+                    acc.v10 += num(c.lV10) - num(c.sV10);
+                    acc.l15 += num(c.lL15) - num(c.sL15);
+                    acc.v15 += num(c.lV15) - num(c.sV15);
+                    acc.l45 += num(c.lL45) - num(c.sL45);
+                    acc.v45 += num(c.lV45) - num(c.sV45);
+                }
+            });
+
+            state.movs.forEach(m => {
+                const t = getMovTs(m);
+                if (!t || t < desdeMs) return;
+                const quien = state.userMap[norm(m.USUARIO)] || norm(m.USUARIO);
+                const idViajeMov = String(m.ID_VIAJE || m.idViaje || '').trim();
+                const enViaje = idViajeMov
+                    ? cargas.some(c => c._id === idViajeMov)
+                    : cargas.some(c => c._chofer === quien && t >= c._sal - 60000 && t <= c._lleg + 60000);
+                if (enViaje) return;
+                acc.l10 -= num(m.ALL10); acc.v10 += num(m.AV10) + (m.esPagoDeuda ? num(m.dev10) : 0);
+                acc.l15 -= num(m.ALL15); acc.v15 += num(m.AV15) + (m.esPagoDeuda ? num(m.dev15) : 0);
+                acc.l45 -= num(m.ALL45); acc.v45 += num(m.AV45) + (m.esPagoDeuda ? num(m.dev45) : 0);
+            });
+
+            return acc;
+        }
+
+        function calcularMovimientosViaje(c) {
+            const salida = getCargaTs(c);
+            const choferN = norm(c.chofer);
+            let b10 = 0, s10 = 0, b15 = 0, s15 = 0, b45 = 0, s45 = 0;
+            if (String(c.tipoViaje || '').toUpperCase() !== 'COMPRA') {
+                state.movs.forEach(m => {
+                    const t = getMovTs(m);
+                    if (t < salida - 60000) return;
+                    const idViajeMov = String(m.ID_VIAJE || m.idViaje || '').trim();
+                    const delViaje = idViajeMov
+                        ? idViajeMov === String(c.idViaje || c.id)
+                        : (state.userMap[norm(m.USUARIO)] || norm(m.USUARIO)) === choferN;
+                    if (!delViaje) return;
+                    b10 += num(m.ALL10); s10 += num(m.AV10) + (m.esPagoDeuda ? num(m.dev10) : 0);
+                    b15 += num(m.ALL15); s15 += num(m.AV15) + (m.esPagoDeuda ? num(m.dev15) : 0);
+                    b45 += num(m.ALL45); s45 += num(m.AV45) + (m.esPagoDeuda ? num(m.dev45) : 0);
+                });
+            }
+            return { b10, s10, b15, s15, b45, s45 };
+        }
+
+        function calcularFlotaNeta() {
+            const total = { l10: 0, v10: 0, l15: 0, v15: 0, l45: 0, v45: 0 };
+            state.cargas.forEach(c => {
+                const estado = String(c.estado || '').toUpperCase();
+                if (estado !== 'EN_RUTA' && estado !== 'COMPRA_EN_RUTA') return;
+                if (String(c.tipoViaje || '').toUpperCase() === 'COMPRA') return;
+                const mov = calcularMovimientosViaje(c);
+                total.l10 += Math.max(0, num(c.sL10) - mov.b10);
+                total.v10 += num(c.sV10) + mov.s10;
+                total.l15 += Math.max(0, num(c.sL15) - mov.b15);
+                total.v15 += num(c.sV15) + mov.s15;
+                total.l45 += Math.max(0, num(c.sL45) - mov.b45);
+                total.v45 += num(c.sV45) + mov.s45;
+            });
+            return total;
+        }
+
+        function calcularStock() {
+            const turnos = [...state.turnos].sort((a, b) => num(b.timestampAperturaMs) - num(a.timestampAperturaMs));
+            const ultimo = turnos[0] || null;
+            const estadoTurno = ultimo ? String(ultimo.estado || 'CERRADO').toUpperCase() : 'S/D';
+
+            let planta = null;
+            if (ultimo && estadoTurno === 'ABIERTO') {
+                planta = calcularEsperado(normalizarStock(ultimo.ini), num(ultimo.timestampAperturaMs));
+            } else if (ultimo && ultimo.fin && num(ultimo.timestampCierreMs)) {
+                planta = calcularEsperado(normalizarStock(ultimo.fin), num(ultimo.timestampCierreMs));
+            }
+
+            const calle = calcularFlotaNeta();
+
+            const total = planta ? {
+                l10: planta.l10 + calle.l10, v10: planta.v10 + calle.v10,
+                l15: planta.l15 + calle.l15, v15: planta.v15 + calle.v15,
+                l45: planta.l45 + calle.l45, v45: planta.v45 + calle.v45
+            } : null;
+
+            return { estadoTurno, planta, calle, total };
+        }
+
+        // ---------------- RENDER: RIESGO / STOCK ----------------
+        function renderRiesgo() {
+            const stock = calcularStock();
+            const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+
+            if (stock.total) {
+                set('t-stock-l10', stock.total.l10); set('t-stock-v10', stock.total.v10);
+                set('t-stock-l15', stock.total.l15); set('t-stock-v15', stock.total.v15);
+                set('t-stock-l45', stock.total.l45); set('t-stock-v45', stock.total.v45);
             } else {
-                rows.forEach(r => r.classList.remove('hidden-row'));
-                btn.innerText = 'Ver menos ⬆️';
-                btn.setAttribute('data-expanded', 'true');
+                ['t-stock-l10', 't-stock-v10', 't-stock-l15', 't-stock-v15', 't-stock-l45', 't-stock-v45'].forEach(id => set(id, 'S/D'));
             }
+
+            if (stock.planta) {
+                set('p-stock-l10', stock.planta.l10); set('p-stock-v10', stock.planta.v10);
+                set('p-stock-l15', stock.planta.l15); set('p-stock-v15', stock.planta.v15);
+                set('p-stock-l45', stock.planta.l45); set('p-stock-v45', stock.planta.v45);
+            } else {
+                ['p-stock-l10', 'p-stock-v10', 'p-stock-l15', 'p-stock-v15', 'p-stock-l45', 'p-stock-v45'].forEach(id => set(id, 'S/D'));
+            }
+
+            const btnEstado = $('estado-turno');
+            if (btnEstado) {
+                btnEstado.innerText = 'Turno: ' + stock.estadoTurno;
+                btnEstado.style.background = stock.estadoTurno === 'ABIERTO' ? 'rgba(45,212,191,0.2)' : 'rgba(255,71,87,0.2)';
+                btnEstado.style.color = stock.estadoTurno === 'ABIERTO' ? 'var(--success)' : 'var(--danger)';
+            }
+
+            const llenos = stock.total ? stock.total.l10 + stock.total.l15 + stock.total.l45 : 0;
+            const dias = stock.total ? (llenos > 0 ? 3 : 0) : 'S/D';
+            set('kpi-quiebre', dias === 'S/D' ? 'S/D' : dias + ' Días');
+            set('ind-stock', dias === 'S/D' ? '⚫' : (dias < 2 ? '🔴' : (dias < 5 ? '🟡' : '🟢')));
+
+            renderFlotaActiva();
+            renderCuentaCorriente();
+            renderCauciones();
+            renderSecuestrados();
+            renderAdeudados();
+            renderArqueosPendientes();
+            renderRemitosPendientes();
         }
 
-        document.getElementById('btnCargarMas').onclick = function () {
-            this.parentElement.style.display = 'none';
+        function renderFlotaActiva() {
+            const cont = $('lista-flota');
+            if (!cont) return;
+            const activas = state.cargas.filter(c => ['EN_RUTA', 'COMPRA_EN_RUTA'].includes(String(c.estado || '').toUpperCase()));
+            if (!activas.length) {
+                cont.innerHTML = `<div style="text-align:center; color:var(--text-sec); padding:10px; font-size:11px; background:rgba(0,0,0,0.2); border-radius:8px;">Flota en base. Sin unidades en tránsito.</div>`;
+                return;
+            }
 
-            const viewOp = document.getElementById('view-operativa');
-            const viewFin = document.getElementById('view-finanzas');
+            cont.innerHTML = activas.map(c => {
+                const isCompra = String(c.tipoViaje || '').toUpperCase() === 'COMPRA';
+                const salida = getCargaTs(c);
+                const choferN = norm(c.chofer);
+                let b10 = 0, s10 = 0, b15 = 0, s15 = 0, b45 = 0, s45 = 0;
 
-            viewOp.style.display = 'block';
-            viewFin.style.display = 'block';
-
-            if (heatMapObj) heatMapObj.invalidateSize();
-            Object.values(chartInst).forEach(chart => { if (chart) chart.resize(); });
-
-            setTimeout(() => { viewOp.style.opacity = 1; viewFin.style.opacity = 1; }, 50);
-            seccionesExtraVisibles = true;
-
-            fetchTabData('operativa');
-            fetchTabData('finanzas');
-        };
-
-        function initMap() {
-            heatMapObj = L.map('mapa-calor').setView([-29.413, -66.850], 13);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap, © CARTO' }).addTo(heatMapObj);
-        }
-
-        function invalidateCacheAndReload() {
-            fetchTabData('riesgo');
-            if (seccionesExtraVisibles) { fetchTabData('operativa'); fetchTabData('finanzas'); }
-        }
-
-        function fetchTabData(viewId) {
-            document.getElementById('loader').style.display = 'block';
-
-            const start = document.getElementById('dash-start').value;
-            const end = document.getElementById('dash-end').value;
-
-            const fd = new FormData();
-            fd.append('action', 'gettablerodata'); fd.append('k', k);
-            fd.append('start', start); fd.append('end', end); fd.append('view', viewId);
-
-            fetch(API_URL, { method: 'POST', body: fd })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.status === 'success') { renderData(viewId, data.payload); }
-                    else { renderData(viewId, getEmptyData(viewId)); }
-                })
-                .catch(e => { console.error("Error cargando:", e); renderData(viewId, getEmptyData(viewId)); })
-                .finally(() => { document.getElementById('loader').style.display = 'none'; });
-        }
-
-        function renderData(view, data) {
-            if (view === 'finanzas') {
-                document.getElementById('kpi-ingresos').innerText = "$" + formatM(data.ingresos);
-                document.getElementById('kpi-egresos').innerText = "$" + formatM(data.egresos);
-                let renta = data.ingresos - data.egresos;
-                let elRenta = document.getElementById('kpi-renta');
-                elRenta.innerText = "$" + formatM(renta);
-                elRenta.className = "kpi-value " + (renta >= 0 ? "text-pos" : "text-neg");
-
-                renderChart('evolucion', 'line', data.graficoEvolucion, { plugins: { datalabels: { color: (c) => c.dataset.borderColor, align: 'top', font: { size: 9, weight: 'bold' }, formatter: (v) => formatMCompact(v) } } });
-                renderChart('gastos', 'doughnut', data.graficoGastos, { plugins: { legend: { display: false }, datalabels: { display: false } } });
-
-                let htmlGastos = '';
-                if (data.graficoGastos.labels.length > 0) {
-                    data.graficoGastos.labels.forEach((lbl, index) => {
-                        let monto = data.graficoGastos.datasets[0].data[index];
-                        let color = data.graficoGastos.datasets[0].backgroundColor[index];
-                        htmlGastos += `<div class="list-row"><div style="display:flex; align-items:center; gap:5px;"><span style="color:${color}; font-size:14px;">●</span> ${lbl}</div><div style="font-family:monospace; font-weight:700;">$${formatM(monto)}</div></div>`;
+                if (!isCompra) {
+                    state.movs.forEach(m => {
+                        const t = getMovTs(m);
+                        if (t < salida - 60000) return;
+                        const idViajeMov = String(m.ID_VIAJE || m.idViaje || '').trim();
+                        const delViaje = idViajeMov
+                            ? idViajeMov === String(c.idViaje || c.id)
+                            : (state.userMap[norm(m.USUARIO)] || norm(m.USUARIO)) === choferN;
+                        if (!delViaje) return;
+                        b10 += num(m.ALL10); s10 += num(m.AV10) + (m.esPagoDeuda ? num(m.dev10) : 0);
+                        b15 += num(m.ALL15); s15 += num(m.AV15) + (m.esPagoDeuda ? num(m.dev15) : 0);
+                        b45 += num(m.ALL45); s45 += num(m.AV45) + (m.esPagoDeuda ? num(m.dev45) : 0);
                     });
-                } else { htmlGastos = `<div style="text-align:center; padding:20px; color:var(--text-sec);">S/D</div>`; }
-                document.getElementById('list-gastos-detalle').innerHTML = htmlGastos;
+                }
 
-            } else if (view === 'operativa') {
-                document.getElementById('kpi-kilos').innerText = formatM(data.kilosTotales) + " Kg";
-                document.getElementById('kpi-kilos-plata').innerText = "Facturado: $" + formatM(data.dineroKilos);
-                document.getElementById('unid-10').innerText = data.unidades['10kg'] + " unid.";
-                document.getElementById('unid-15').innerText = data.unidades['15kg'] + " unid.";
-                document.getElementById('unid-45').innerText = data.unidades['45kg'] + " unid.";
+                const llenos = isCompra
+                    ? { 10: 0, 15: 0, 45: 0 }
+                    : { 10: Math.max(0, num(c.sL10) - b10), 15: Math.max(0, num(c.sL15) - b15), 45: Math.max(0, num(c.sL45) - b45) };
+                const vacios = isCompra
+                    ? { 10: num(c.sV10), 15: num(c.sV15), 45: num(c.sV45) }
+                    : { 10: num(c.sV10) + s10, 15: num(c.sV15) + s15, 45: num(c.sV45) + s45 };
+                const color = isCompra ? 'var(--compra)' : 'var(--success)';
 
-                document.getElementById('kpi-viajes').innerText = data.totalViajes || "0";
-                document.getElementById('kpi-viajes-plata').innerText = "$" + formatM(data.dineroViajes);
+                return `<div class="block-calle" style="border-left: 3px solid ${color}; margin-bottom:6px; padding: 8px 10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px;">
+                        <span style="font-size: 11px; font-weight: 800;">🚚 ${esc(c.chofer || 'S/D')} <span style="font-weight:normal; color:var(--text-sec); font-size:9px;">(${esc(c.tipoViaje || 'REPARTO')})</span></span>
+                        <span style="font-size: 9px; color: var(--text-sec);">${esc(c.horaSalida || '')}</span>
+                    </div>
+                    <div style="font-size: 11px; display:flex; justify-content:space-between; gap:5px; flex-wrap:nowrap;">
+                        <span><b style="color:#2dd4bf;">10k:</b> L:${llenos[10]} V:${vacios[10]}</span>
+                        <span><b style="color:#3b82f6;">15k:</b> L:${llenos[15]} V:${vacios[15]}</span>
+                        <span><b style="color:#FFD700;">45k:</b> L:${llenos[45]} V:${vacios[45]}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
 
-                document.getElementById('prom-sem-bk').innerText = formatM(data.promedios.semanal.butanoKg);
-                document.getElementById('prom-sem-pk').innerText = formatM(data.promedios.semanal.propanoKg);
-                document.getElementById('prom-sem-u').innerHTML = `10k: ${data.promedios.semanal.u10} | 15k: ${data.promedios.semanal.u15} | 45k: <span style="color:var(--accent)">${data.promedios.semanal.u45}</span>`;
+        function renderCuentaCorriente() {
+            const cont = $('container-ctacte');
+            if (!cont) return;
+            const items = state.clientes
+                .filter(c => num(c.env10) + num(c.env15) + num(c.env45) > 0 || Math.abs(num(c.plata)) > 0)
+                .map(c => ({
+                    cliente: c.nombre || c.id_cliente || c.id,
+                    c10: num(c.env10), c15: num(c.env15), c45: num(c.env45),
+                    monto: num(c.plata),
+                    estado: String(c.ultimoMovimientoTipo || 'CUENTA CORRIENTE').toUpperCase()
+                }))
+                .sort((a, b) => a.cliente.localeCompare(b.cliente, 'es'));
 
-                document.getElementById('prom-men-bk').innerText = formatM(data.promedios.mensual.butanoKg);
-                document.getElementById('prom-men-pk').innerText = formatM(data.promedios.mensual.propanoKg);
-                document.getElementById('prom-men-u').innerHTML = `10k: ${data.promedios.mensual.u10} | 15k: ${data.promedios.mensual.u15} | 45k: <span style="color:var(--accent)">${data.promedios.mensual.u45}</span>`;
+            if (!items.length) {
+                cont.innerHTML = `<div style="text-align:center; padding:15px; color:var(--text-sec);">No hay registros.</div>`;
+                return;
+            }
 
-                renderChart('mix', 'doughnut', data.graficoMix, { plugins: { legend: { display: false }, datalabels: { color: '#000', font: { weight: 'bold', size: 10 }, formatter: (v) => v + ' u.' } } });
-                renderChart('gases', 'pie', data.graficoGases, { plugins: { legend: { display: false }, datalabels: { color: '#fff', font: { weight: 'bold', size: 10 }, formatter: (v) => formatMCompact(v) + ' kg' } } });
+            let html = items.map((item, index) => {
+                const hide = index >= 3 ? 'hidden-row' : '';
+                const esComodato = item.estado.includes('COMODATO');
+                const clase = esComodato ? 'b-accent' : 'b-compra';
+                const etiqueta = esComodato ? 'Comodato / Envases' : 'Cuenta corriente';
+                const monto = item.monto > 0 ? `Debe $${formatM(item.monto)}`
+                    : (item.monto < 0 ? `A favor $${formatM(Math.abs(item.monto))}` : '—');
+                return `<div class="list-row row-cta ${clase} ${hide}">
+                    <div><b style="color:#fff" title="${esc(item.cliente)}">${esc(item.cliente)}</b><br><span style="color:var(--text-sec); font-size:9px;">${etiqueta}</span></div>
+                    <div style="text-align:right; font-family:monospace; font-size:10px;">
+                        10k:<b style="color:#fff">${item.c10}</b> | 15k:<b style="color:#fff">${item.c15}</b> | 45k:<b style="color:#fff">${item.c45}</b>
+                        <div style="color:var(--danger); font-size:11px; margin-top:2px;">${monto}</div>
+                    </div>
+                </div>`;
+            }).join('');
 
-                const dataEfectividad = {
-                    labels: ['Volumen General'],
-                    datasets: [
-                        { label: 'Cargados en Planta', data: [data.graficoEfectividad.llevados || 0], backgroundColor: 'rgba(59, 130, 246, 0.3)', borderRadius: 4 },
-                        { label: 'Bajados en Calle', data: [data.graficoEfectividad.vendidos || 0], backgroundColor: '#3b82f6', borderRadius: 4 }
-                    ]
+            if (items.length > 3) {
+                html += `<button class="btn-action btn-toggle-list" data-expanded="false" onclick="toggleRows(this, 'container-ctacte', 'row-cta')">Ver más ⬇️</button>`;
+            }
+            cont.innerHTML = html;
+        }
+
+        function renderCauciones() {
+            const cont = $('container-cauciones');
+            if (!cont) return;
+            cont.innerHTML = `<div style="text-align:center; padding:15px; color:var(--text-sec);">Sin datos de cauciones en el modelo nuevo.</div>`;
+        }
+
+        function renderSecuestrados() {
+            const cont = $('list-secuestrados');
+            if (!cont) return;
+            const ahora = Date.now();
+            const items = state.clientes.map(c => {
+                const env = num(c.env10) + num(c.env15) + num(c.env45);
+                if (env <= 0) return null;
+                let ultimo = num(c.ultimaActualizacionMs);
+                if (!ultimo) {
+                    const d = parseDateAny(c.ultimaActualizacion);
+                    ultimo = d ? d.getTime() : 0;
+                }
+                if (!ultimo) ultimo = state.lastMovByClient[c.id] || state.lastMovByClient[c.id_cliente] || 0;
+                if (!ultimo) return null;
+                const dias = Math.floor((ahora - ultimo) / 86400000);
+                if (dias <= 45) return null;
+                return {
+                    cliente: c.nombre || c.id_cliente || c.id,
+                    dias,
+                    envases: env,
+                    detalle: `${num(c.env10)}x10, ${num(c.env15)}x15, ${num(c.env45)}x45`
                 };
+            }).filter(Boolean).sort((a, b) => b.dias - a.dias);
 
-                renderChart('efectividad', 'bar', dataEfectividad, { indexAxis: 'y', plugins: { legend: { display: true, labels: { color: '#a0a0b0' } }, datalabels: { color: '#fff', font: { weight: 'bold', size: 10 }, formatter: (v) => v + " u." } } });
-                renderChart('choferes', 'bar', data.graficoChoferes, { indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { color: '#000', anchor: 'end', align: 'left', formatter: (v) => "$" + formatM(v), font: { weight: 'bold', size: 11 } } } });
-                renderChart('zonas', 'bar', data.graficoZonas, { indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { color: '#fff', anchor: 'end', align: 'end', formatter: (v, ctx) => `[${ctx.dataset.unidades ? ctx.dataset.unidades[ctx.dataIndex] : 0} unid]  $${formatM(v)}`, font: { size: 10 } } }, layout: { padding: { right: 100 } } });
-	
+            cont.innerHTML = items.length ? items.map(s => `
+                <div class="list-row">
+                    <div><b style="color:#fff">${esc(s.cliente)}</b><br><span style="color:var(--text-sec); font-size:9px;">Retiene: ${esc(s.detalle)} (Hace ${s.dias} días)</span></div>
+                    <div style="text-align:right; color:var(--danger); font-family:monospace; font-weight:700;">${s.envases} unid.</div>
+                </div>`).join('') : `<div style="text-align:center; color:var(--success); padding:20px 0;">No hay envases estancados (S/D) ✔️</div>`;
+        }
 
-console.log("Datos que llegan del backend:", data.mapaCalor);
+        function renderAdeudados() {
+            const cont = $('list-adeudados');
+            if (!cont) return;
+            const items = state.movs
+                .filter(m => num(m['T$']) > 0 && !String(m.VERIFICADO_BANCO || '').trim())
+                .map(m => ({ cliente: m.C || 'S/N', fecha: m.FECHA || '', monto: num(m['T$']) }))
+                .sort((a, b) => (parseFH(b.fecha) || 0) - (parseFH(a.fecha) || 0))
+                .slice(0, 30);
 
-                if (data.mapaCalor && data.mapaCalor.length > 0) {
-                    if (heatLayer) heatMapObj.removeLayer(heatLayer);
-                    heatLayer = L.heatLayer(data.mapaCalor, {
-                        radius: 20,
-                        blur: 15,
-                        maxZoom: 14,
+            cont.innerHTML = items.length ? items.map(d => `
+                <div class="list-row"><div><b style="color:#fff">${esc(d.cliente)}</b><br><span style="color:var(--text-sec); font-size:9px;">${esc(d.fecha)}</span></div><div style="text-align:right; color:var(--danger); font-family:monospace; font-weight:700;">-$${formatM(d.monto)}</div></div>`).join('')
+                : `<div style="text-align:center; color:var(--success); padding:20px 0;">Deudas en 0 o S/D ✔️</div>`;
+        }
+
+        function renderArqueosPendientes() {
+            const cont = $('list-arqueos-pendientes');
+            if (!cont) return;
+            const items = state.cargas
+                .filter(c => ['EN_RUTA', 'COMPRA_EN_RUTA'].includes(String(c.estado || '').toUpperCase()))
+                .map(c => ({ chofer: c.chofer || 'S/D', viaje: c.idViaje || c.id, hora: c.horaSalida || 'S/D' }));
+
+            cont.innerHTML = items.length ? items.map(a => `
+                <div class="list-row"><div><b style="color:#fff">Chofer: ${esc(a.chofer)}</b> <span class="badge" style="background:rgba(255,215,0,0.2); color:var(--accent)">EN RUTA</span><br><span style="color:var(--text-sec); font-size:9px;">Salida: ${esc(a.hora)} | ID: ${esc(a.viaje)}</span></div><div style="text-align:right; color:var(--text-main); font-family:monospace; font-weight:700;">--</div></div>`).join('')
+                : `<div style="text-align:center; color:var(--success); padding:20px 0;">Todo cerrado o S/D ✔️</div>`;
+        }
+
+        function esConciliada(c) {
+            const raw = c.conciliado ?? c.CONCILIADO;
+            if (raw === true || String(raw).toUpperCase() === 'SI') return true;
+            return !!String(c.factura ?? c.FACTURA ?? '').trim();
+        }
+
+        function renderRemitosPendientes() {
+            const cont = $('list-remitos');
+            if (!cont) return;
+            const items = state.cargas
+                .filter(c => String(c.tipoViaje || '').toUpperCase() === 'COMPRA' && !esConciliada(c))
+                .map(c => ({
+                    remito: c.remito || c.REMITO || 'SIN REMITO',
+                    fecha: c.fechaSalida || c.FECHA_SAL || '',
+                    chofer: c.chofer || 'S/D',
+                    monto: 0
+                }));
+
+            cont.innerHTML = items.length ? items.map(r => `
+                <div class="list-row"><div><b style="color:#fff">${esc(r.remito)}</b> <span class="badge" style="background:rgba(255,215,0,0.2); color:var(--accent)">PAGO PENDIENTE</span><br><span style="color:var(--text-sec); font-size:9px;">${esc(r.fecha)} | Chofer: ${esc(r.chofer)}</span></div><div style="text-align:right; font-family:monospace; font-weight:700; color:var(--compra)">$${formatM(r.monto)}</div></div>`).join('')
+                : `<div style="text-align:center; color:var(--success); padding:20px 0;">Planta conciliada o S/D ✔️</div>`;
+        }
+
+        // ---------------- RENDER: OPERATIVA + MAPA ----------------
+        function renderOperativa() {
+            const movs = state.movs.filter(m => fechaEnRango(m) && esVentaMov(m));
+
+            let kilos = 0, dinero = 0, u10 = 0, u15 = 0, u45 = 0;
+            const choferMap = {};
+            const zonaMap = {};
+            const mapaCalor = [];
+
+            movs.forEach(m => {
+                const k = getKilos(m);
+                const venta = getVentaTotal(m);
+                const c10 = num(m.ALL10), c15 = num(m.ALL15), c45 = num(m.ALL45);
+                kilos += k; dinero += venta;
+                u10 += c10; u15 += c15; u45 += c45;
+
+                const chofer = m.USUARIO || 'S/D';
+                choferMap[chofer] = (choferMap[chofer] || 0) + venta;
+
+                const cli = clienteDe(m);
+                const zona = cli ? (cli.zona || 'S/D') : 'S/D';
+                if (!zonaMap[zona]) zonaMap[zona] = { plata: 0, unid: 0 };
+                zonaMap[zona].plata += venta;
+                zonaMap[zona].unid += c10 + c15 + c45;
+
+                let coords = cli ? parseCoords(cli.ubicacion || cli.coordenadas) : null;
+                if (!coords) coords = parseCoords(m.UBICACION);
+                if (coords) mapaCalor.push([coords.lat, coords.lon, Math.max(1, k)]);
+            });
+
+            $('kpi-kilos').innerText = formatM(kilos) + ' Kg';
+            $('kpi-kilos-plata').innerText = 'Facturado: $' + formatM(dinero);
+            $('unid-10').innerText = u10 + ' unid.';
+            $('unid-15').innerText = u15 + ' unid.';
+            $('unid-45').innerText = u45 + ' unid.';
+
+            const cargasRango = state.cargas.filter(c => {
+                const t = getCargaTs(c);
+                return t >= state.startMs && t <= state.endMs;
+            });
+            const repartos = cargasRango.filter(c => String(c.tipoViaje || '').toUpperCase() !== 'COMPRA');
+            const llevados = repartos.reduce((a, c) => a + num(c.sL10) + num(c.sL15) + num(c.sL45), 0);
+            $('kpi-viajes').innerText = repartos.length || '0';
+            $('kpi-viajes-plata').innerText = '$' + formatM(dinero);
+
+            const seisMeses = new Date(state.end.getFullYear(), state.end.getMonth(), state.end.getDate());
+            seisMeses.setMonth(seisMeses.getMonth() - 6);
+            const desdeMs = seisMeses.getTime();
+            let pBk = 0, pPk = 0, pU10 = 0, pU15 = 0, pU45 = 0;
+            state.movs.forEach(m => {
+                if (!esVentaMov(m) || getMovTs(m) < desdeMs) return;
+                pU10 += num(m.ALL10); pU15 += num(m.ALL15); pU45 += num(m.ALL45);
+                pBk += num(m.ALL10) * 10 + num(m.ALL15) * 15;
+                pPk += num(m.ALL45) * 45;
+            });
+            $('prom-sem-bk').innerText = formatM(Math.round(pBk / 24));
+            $('prom-sem-pk').innerText = formatM(Math.round(pPk / 24));
+            $('prom-sem-u').innerHTML = `10k: ${Math.round(pU10 / 24)} | 15k: ${Math.round(pU15 / 24)} | 45k: <span style="color:var(--accent)">${Math.round(pU45 / 24)}</span>`;
+            $('prom-men-bk').innerText = formatM(Math.round(pBk / 6));
+            $('prom-men-pk').innerText = formatM(Math.round(pPk / 6));
+            $('prom-men-u').innerHTML = `10k: ${Math.round(pU10 / 6)} | 15k: ${Math.round(pU15 / 6)} | 45k: <span style="color:var(--accent)">${Math.round(pU45 / 6)}</span>`;
+
+            renderChart('mix', 'doughnut', {
+                labels: ['10kg', '15kg', '45kg'],
+                datasets: [{ data: [u10, u15, u45], backgroundColor: ['#2dd4bf', '#3b82f6', '#FFD700'], borderWidth: 0 }]
+            }, { plugins: { legend: { display: false }, datalabels: { color: '#000', font: { weight: 'bold', size: 10 }, formatter: (v) => v + ' u.' } } });
+
+            renderChart('gases', 'pie', {
+                labels: ['Butano', 'Propano'],
+                datasets: [{ data: [u10 * 10 + u15 * 15, u45 * 45], backgroundColor: ['#a855f7', '#ff9100'], borderWidth: 0 }]
+            }, { plugins: { legend: { display: false }, datalabels: { color: '#fff', font: { weight: 'bold', size: 10 }, formatter: (v) => formatMCompact(v) + ' kg' } } });
+
+            renderChart('efectividad', 'bar', {
+                labels: ['Volumen General'],
+                datasets: [
+                    { label: 'Cargados en Planta', data: [llevados], backgroundColor: 'rgba(59, 130, 246, 0.3)', borderRadius: 4 },
+                    { label: 'Bajados en Calle', data: [u10 + u15 + u45], backgroundColor: '#3b82f6', borderRadius: 4 }
+                ]
+            }, { indexAxis: 'y', plugins: { legend: { display: true, labels: { color: '#a0a0b0' } }, datalabels: { color: '#fff', font: { weight: 'bold', size: 10 }, formatter: (v) => v + ' u.' } } });
+
+            renderChart('choferes', 'bar', {
+                labels: Object.keys(choferMap),
+                datasets: [{ label: 'Ventas ($)', data: Object.values(choferMap), backgroundColor: '#FFD700', borderRadius: 4 }]
+            }, { indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { color: '#000', anchor: 'end', align: 'left', formatter: (v) => '$' + formatM(v), font: { weight: 'bold', size: 11 } } } });
+
+            renderChart('zonas', 'bar', {
+                labels: Object.keys(zonaMap),
+                datasets: [{
+                    label: 'Facturado ($)',
+                    data: Object.values(zonaMap).map(z => z.plata),
+                    unidades: Object.values(zonaMap).map(z => z.unid),
+                    backgroundColor: '#a855f7', borderRadius: 4
+                }]
+            }, { indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { color: '#fff', anchor: 'end', align: 'end', formatter: (v, ctx) => `[${ctx.dataset.unidades ? ctx.dataset.unidades[ctx.dataIndex] : 0} unid]  $${formatM(v)}`, font: { size: 10 } } }, layout: { padding: { right: 100 } } });
+
+            if (heatMapObj) {
+                if (heatLayer) heatMapObj.removeLayer(heatLayer);
+                if (mapaCalor.length) {
+                    heatLayer = L.heatLayer(mapaCalor, {
+                        radius: 20, blur: 15, maxZoom: 14,
                         gradient: { 0.2: '#3b82f6', 0.5: '#2dd4bf', 0.8: '#FFD700', 1.0: '#ff4757' }
                     }).addTo(heatMapObj);
-                } else {
-                    if (heatLayer) heatMapObj.removeLayer(heatLayer);
                 }
-
-            } else if (view === 'riesgo') {
-                document.getElementById('t-stock-l10').innerText = data.stockTotal.llenos['10kg'];
-                document.getElementById('t-stock-v10').innerText = data.stockTotal.vacios['10kg'];
-                document.getElementById('t-stock-l15').innerText = data.stockTotal.llenos['15kg'];
-                document.getElementById('t-stock-v15').innerText = data.stockTotal.vacios['15kg'];
-                document.getElementById('t-stock-l45').innerText = data.stockTotal.llenos['45kg'];
-                document.getElementById('t-stock-v45').innerText = data.stockTotal.vacios['45kg'];
-
-                document.getElementById('p-stock-l10').innerText = data.stockPlanta.llenos['10kg'];
-                document.getElementById('p-stock-v10').innerText = data.stockPlanta.vacios['10kg'];
-                document.getElementById('p-stock-l15').innerText = data.stockPlanta.llenos['15kg'];
-                document.getElementById('p-stock-v15').innerText = data.stockPlanta.vacios['15kg'];
-                document.getElementById('p-stock-l45').innerText = data.stockPlanta.llenos['45kg'];
-                document.getElementById('p-stock-v45').innerText = data.stockPlanta.vacios['45kg'];
-
-                let btnEstado = document.getElementById('estado-turno');
-                if (data.estadoTurno) {
-                    btnEstado.innerText = "Turno: " + data.estadoTurno;
-                    btnEstado.style.background = data.estadoTurno === 'ABIERTO' ? 'rgba(45,212,191,0.2)' : 'rgba(255,71,87,0.2)';
-                    btnEstado.style.color = data.estadoTurno === 'ABIERTO' ? 'var(--success)' : 'var(--danger)';
-                } else { btnEstado.innerText = "S/D"; }
-
-                document.getElementById('kpi-quiebre').innerText = data.diasQuiebre === 'S/D' ? 'S/D' : data.diasQuiebre + " Días";
-                document.getElementById('ind-stock').innerText = data.diasQuiebre === 'S/D' ? "⚫" : (data.diasQuiebre < 2 ? "🔴" : (data.diasQuiebre < 5 ? "🟡" : "🟢"));
-
-                let htmlFlota = '';
-                if (data.flotaActiva && data.flotaActiva.length > 0) {
-                    data.flotaActiva.forEach(f => {
-                        let colorViaje = f.tipo === 'COMPRA' ? 'var(--compra)' : 'var(--success)';
-                        htmlFlota += `
-                        <div class="block-calle" style="border-left: 3px solid ${colorViaje}; margin-bottom:6px; padding: 8px 10px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px;">
-                                <span style="font-size: 11px; font-weight: 800;">🚚 ${f.chofer} <span style="font-weight:normal; color:var(--text-sec); font-size:9px;">(${f.tipo})</span></span>
-                                <span style="font-size: 9px; color: var(--text-sec);">${f.hora}</span>
-                            </div>
-                            <div style="font-size: 11px; display:flex; justify-content:space-between; gap:5px; flex-wrap:nowrap;">
-                                <span><b style="color:#2dd4bf;">10k:</b> L:${f.llenos['10kg']} V:${f.vacios['10kg']}</span>
-                                <span><b style="color:#3b82f6;">15k:</b> L:${f.llenos['15kg']} V:${f.vacios['15kg']}</span>
-                                <span><b style="color:#FFD700;">45k:</b> L:${f.llenos['45kg']} V:${f.vacios['45kg']}</span>
-                            </div>
-                        </div>`;
-                    });
-                } else {
-                    htmlFlota = `<div style="text-align:center; color:var(--text-sec); padding:10px; font-size:11px; background:rgba(0,0,0,0.2); border-radius:8px;">Flota en base. Sin unidades en tránsito.</div>`;
-                }
-                document.getElementById('lista-flota').innerHTML = htmlFlota;
-
-                let htmlCta = '';
-                if (data.ctaCteDetalle && data.ctaCteDetalle.length > 0) {
-                    data.ctaCteDetalle.forEach((item, index) => {
-                        let hideClass = index >= 3 ? 'row-cta hidden-row' : 'row-cta';
-
-                        if (item.estado.includes('COMODATO')) {
-                            htmlCta += `
-                            <div class="list-row b-accent ${hideClass}">
-                                <div><b style="color:#fff" title="${item.cliente}">${item.cliente}</b><br><span style="color:var(--text-sec); font-size:9px;">Comodato (Fijo)</span></div>
-                                <div style="text-align:right; font-family:monospace; font-size:10px;">
-                                    10k:<b style="color:#fff">${item.c10}</b> | 15k:<b style="color:#fff">${item.c15}</b> | 45k:<b style="color:#fff">${item.c45}</b>
-                                </div>
-                            </div>`;
-                        } else {
-                            let montoDeuda = item.monto ? `$${formatM(item.monto)}` : 'A calcular';
-                            htmlCta += `
-                            <div class="list-row b-compra ${hideClass}">
-                                <div><b style="color:#fff" title="${item.cliente}">${item.cliente}</b><br><span style="color:var(--text-sec); font-size:9px;">Consignación (Eventual)</span></div>
-                                <div style="text-align:right; font-size:12px; font-weight:700; color:var(--danger); font-family:monospace;">
-                                    Deuda: ${montoDeuda}
-                                </div>
-                            </div>`;
-                        }
-                    });
-
-                    if (data.ctaCteDetalle.length > 3) {
-                        htmlCta += `<button class="btn-action btn-toggle-list" data-expanded="false" onclick="toggleRows(this, 'container-ctacte', 'row-cta')">Ver más ⬇️</button>`;
-                    }
-                } else { htmlCta = `<div style="text-align:center; padding:15px; color:var(--text-sec);">No hay registros.</div>`; }
-                document.getElementById('container-ctacte').innerHTML = htmlCta;
-
-                let htmlCau = '';
-                if (data.caucionesDetalle && data.caucionesDetalle.length > 0) {
-                    data.caucionesDetalle.forEach((item, index) => {
-                        let hideClass = index >= 3 ? 'row-cau hidden-row' : 'row-cau';
-                        htmlCau += `
-                        <div class="list-row b-blue ${hideClass}">
-                            <div><b style="color:#fff" title="${item.cliente}">${item.cliente}</b> <span class="badge" style="background:rgba(255,255,255,0.1); color:#fff">${item.id || 'N/A'}</span><br><span style="color:var(--text-sec); font-size:9px;">${item.estado}</span></div>
-                            <div style="text-align:right; font-size:14px; font-weight:800; font-family:monospace; color:var(--success)">$${formatM(item.monto)}</div>
-                        </div>`;
-                    });
-                    if (data.caucionesDetalle.length > 3) {
-                        htmlCau += `<button class="btn-action btn-toggle-list" data-expanded="false" onclick="toggleRows(this, 'container-cauciones', 'row-cau')">Ver más ⬇️</button>`;
-                    }
-                } else { htmlCau = `<div style="text-align:center; padding:15px; color:var(--text-sec);">No hay cauciones activas.</div>`; }
-                document.getElementById('container-cauciones').innerHTML = htmlCau;
-
-                const renderList = (domId, arr, htmlFn, emptyMsg) => {
-                    document.getElementById(domId).innerHTML = arr.length ? arr.map(htmlFn).join('') : `<div style="text-align:center; color:var(--success); padding:20px 0;">${emptyMsg} ✔️</div>`;
-                };
-
-                renderList('list-secuestrados', data.secuestrados, s => `
-                <div class="list-row">
-                    <div><b style="color:#fff">${s.cliente}</b> <br><span style="color:var(--text-sec); font-size:9px;">Retiene: ${s.detalle} (Hace ${s.dias} días)</span></div>
-                    <div style="text-align:right; color:var(--danger); font-family:monospace; font-weight:700;">${s.envases} unid.</div>
-                </div>`, 'No hay envases estancados (S/D)');
-
-                renderList('list-adeudados', data.adeudados, d => `
-                <div class="list-row"><div><b style="color:#fff">${d.cliente}</b> <br><span style="color:var(--text-sec); font-size:9px;">${d.fecha}</span></div><div style="text-align:right; color:var(--danger); font-family:monospace; font-weight:700;">-$${formatM(d.monto)}</div></div>`, 'Deudas en 0 o S/D');
-
-                renderList('list-arqueos-pendientes', data.arqueosPendientes, a => `
-                <div class="list-row"><div><b style="color:#fff">Chofer: ${a.chofer}</b> <span class="badge" style="background:rgba(255,215,0,0.2); color:var(--accent)">EN RUTA</span><br><span style="color:var(--text-sec); font-size:9px;">Salida: ${a.hora} | ID: ${a.viaje}</span></div><div style="text-align:right; color:var(--text-main); font-family:monospace; font-weight:700;">--</div></div>`, 'Todo cerrado o S/D');
-
-                renderList('list-remitos', data.remitosPendientes, r => `
-                <div class="list-row"><div><b style="color:#fff">${r.remito}</b> <span class="badge" style="background:rgba(255,215,0,0.2); color:var(--accent)">PAGO PENDIENTE</span><br><span style="color:var(--text-sec); font-size:9px;">${r.fecha} | Chofer: ${r.chofer}</span></div><div style="text-align:right; font-family:monospace; font-weight:700; color:var(--compra)">$${formatM(r.monto)}</div></div>`, 'Planta conciliada o S/D');
+                const vacio = $('mapa-calor-empty');
+                if (vacio) vacio.style.display = mapaCalor.length ? 'none' : 'flex';
+                setTimeout(() => heatMapObj.invalidateSize(), 100);
             }
         }
 
-        function formatM(num) { return parseFloat(num || 0).toLocaleString('es-AR'); }
-        function formatMCompact(num) {
-            num = parseFloat(num || 0);
-            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
-            if (num >= 1000) return (num / 1000).toFixed(0) + 'k';
-            return num;
+        // ---------------- RENDER: FINANZAS ----------------
+        function normalizarConf(d) {
+            const fecha = parseDateAny(d.fecha ?? d.FECHA);
+            const montoRaw = num(d.monto ?? d.MONTO);
+            let tipo = String(d.tipo ?? d.TIPO ?? '').toUpperCase();
+            if (tipo !== 'INGRESO' && tipo !== 'EGRESO') tipo = montoRaw < 0 ? 'EGRESO' : 'INGRESO';
+            return {
+                fecha,
+                tipo,
+                monto: Math.abs(montoRaw),
+                rubro: d.rubro ?? d.RUBRO ?? 'Varios',
+                subrubro: d.subrubro ?? d.SUBRUBRO ?? ''
+            };
+        }
+
+        function renderFinanzas() {
+            const movs = state.movs.filter(m => fechaEnRango(m) && esVentaMov(m));
+            const conf = state.conf.map(normalizarConf).filter(c => c.fecha && c.fecha.getTime() >= state.startMs && c.fecha.getTime() <= state.endMs);
+
+            let ventas = 0;
+            const dias = {};
+            movs.forEach(m => {
+                const venta = getVentaTotal(m);
+                ventas += venta;
+                const d = parseDateAny(m.FECHA);
+                if (!d) return;
+                const key = fechaKey(d);
+                if (!dias[key]) dias[key] = { in: 0, out: 0, orden: d.getTime() };
+                dias[key].in += venta;
+            });
+
+            let egresos = 0;
+            const gastosMap = {};
+            conf.forEach(c => {
+                const key = fechaKey(c.fecha);
+                if (!dias[key]) dias[key] = { in: 0, out: 0, orden: c.fecha.getTime() };
+                if (c.tipo === 'EGRESO') {
+                    egresos += c.monto;
+                    dias[key].out += c.monto;
+                    gastosMap[c.rubro] = (gastosMap[c.rubro] || 0) + c.monto;
+                } else {
+                    dias[key].in += c.monto;
+                }
+            });
+
+            const ingresos = ventas + conf.filter(c => c.tipo === 'INGRESO').reduce((a, c) => a + c.monto, 0);
+            const renta = ingresos - egresos;
+
+            $('kpi-ingresos').innerText = '$' + formatM(ingresos);
+            $('kpi-egresos').innerText = '$' + formatM(egresos);
+            const elRenta = $('kpi-renta');
+            elRenta.innerText = '$' + formatM(renta);
+            elRenta.className = 'kpi-value ' + (renta >= 0 ? 'text-pos' : 'text-neg');
+
+            const labels = Object.keys(dias).sort((a, b) => dias[a].orden - dias[b].orden);
+            renderChart('evolucion', 'line', {
+                labels,
+                datasets: [
+                    { label: 'Ingresos', data: labels.map(k => dias[k].in), borderColor: '#2dd4bf', backgroundColor: 'rgba(45, 212, 191, 0.1)', fill: true, tension: 0.3 },
+                    { label: 'Egresos', data: labels.map(k => dias[k].out), borderColor: '#ff4757', backgroundColor: 'transparent', tension: 0.3 }
+                ]
+            }, { plugins: { datalabels: { color: (c) => c.dataset.borderColor, align: 'top', font: { size: 9, weight: 'bold' }, formatter: (v) => formatMCompact(v) } } });
+
+            const gastosLabels = Object.keys(gastosMap);
+            const colores = ['#FFD700', '#ff9100', '#ff4757', '#a855f7', '#3b82f6', '#2dd4bf'];
+            renderChart('gastos', 'doughnut', {
+                labels: gastosLabels,
+                datasets: [{ data: gastosLabels.map(l => gastosMap[l]), backgroundColor: gastosLabels.map((_, i) => colores[i % colores.length]), borderWidth: 0 }]
+            }, { plugins: { legend: { display: false }, datalabels: { display: false } } });
+
+            const detalle = $('list-gastos-detalle');
+            detalle.innerHTML = gastosLabels.length ? gastosLabels.map((lbl, i) => `
+                <div class="list-row"><div style="display:flex; align-items:center; gap:5px;"><span style="color:${colores[i % colores.length]}; font-size:14px;">●</span> ${esc(lbl)}</div><div style="font-family:monospace; font-weight:700;">$${formatM(gastosMap[lbl])}</div></div>`).join('')
+                : `<div style="text-align:center; padding:20px; color:var(--text-sec);">S/D</div>`;
+        }
+
+        // ---------------- GRÁFICOS ----------------
+        function formatM(n) { return parseFloat(n || 0).toLocaleString('es-AR'); }
+        function formatMCompact(n) {
+            n = parseFloat(n || 0);
+            if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+            if (n >= 1000) return (n / 1000).toFixed(0) + 'k';
+            return n;
         }
 
         function renderChart(canvasId, tipo, dataObj, extraOptions = {}) {
-            const ctx = document.getElementById('chart-' + canvasId).getContext('2d');
+            const el = $('chart-' + canvasId);
+            if (!el) return;
             if (chartInst[canvasId]) chartInst[canvasId].destroy();
-
             let baseOptions = { responsive: true, maintainAspectRatio: false };
             if (tipo === 'bar' || tipo === 'line') {
                 baseOptions.scales = {
@@ -1110,50 +1575,175 @@ console.log("Datos que llegan del backend:", data.mapaCalor);
                     x: { grid: { display: false }, ticks: { font: { size: 10 } } }
                 };
             }
-            chartInst[canvasId] = new Chart(ctx, { type: tipo, data: dataObj, options: { ...baseOptions, ...extraOptions } });
+            chartInst[canvasId] = new Chart(el.getContext('2d'), { type: tipo, data: dataObj, options: { ...baseOptions, ...extraOptions } });
         }
 
-        function getEmptyData(view) {
-            if (view === 'finanzas') {
-                return {
-                    ingresos: 0, egresos: 0,
-                    graficoEvolucion: { labels: [], datasets: [] }, graficoGastos: { labels: [], datasets: [] }
-                };
-            } else if (view === 'operativa') {
-                return {
-                    kilosTotales: 0, dineroKilos: 0,
-                    unidades: { '10kg': 0, '15kg': 0, '45kg': 0 }, totalViajes: 0, dineroViajes: 0,
-                    promedios: { semanal: { butanoKg: 0, propanoKg: 0, u10: 0, u15: 0, u45: 0 }, mensual: { butanoKg: 0, propanoKg: 0, u10: 0, u15: 0, u45: 0 } },
-                    graficoMix: { labels: [], datasets: [] }, graficoGases: { labels: [], datasets: [] },
-                    graficoEfectividad: { llevados: 0, vendidos: 0 }, graficoChoferes: { labels: [], datasets: [] }, graficoZonas: { labels: [], datasets: [] }, mapaCalor: []
-                };
-            } else if (view === 'riesgo') {
-                return {
-                    estadoTurno: 'S/D',
-                    stockTotal: { llenos: { '10kg': 'S/D', '15kg': 'S/D', '45kg': 'S/D' }, vacios: { '10kg': 'S/D', '15kg': 'S/D', '45kg': 'S/D' } },
-                    stockPlanta: { llenos: { '10kg': 'S/D', '15kg': 'S/D', '45kg': 'S/D' }, vacios: { '10kg': 'S/D', '15kg': 'S/D', '45kg': 'S/D' } },
-                    flotaActiva: [], diasQuiebre: 'S/D',
+        // ---------------- MAPA ----------------
+        function initMap() {
+            const cont = $('mapa-calor');
+            if (!cont || heatMapObj) return;
+            heatMapObj = L.map('mapa-calor', { zoomControl: true }).setView([-29.413, -66.850], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(heatMapObj);
+        }
 
-                    ctaCteDetalle: [
-                        { cliente: "Juan Pérez", c10: 5, c15: 0, c45: 1, estado: "COMODATO" },
-                        { cliente: "La Casa del Gas", c10: 20, c15: 5, c45: 0, estado: "CONSIGNACION", monto: 45000 },
-                        { cliente: "Maxikiosco Pepe", c10: 8, c15: 0, c45: 0, estado: "COMODATO" },
-                        { cliente: "Rotisería Miriam", c10: 2, c15: 2, c45: 2, estado: "CONSIGNACION", monto: 12500 },
-                        { cliente: "Club San Martín", c10: 50, c15: 0, c45: 5, estado: "COMODATO" }
-                    ],
-                    caucionesDetalle: [
-                        { cliente: "Pizzería Roma", c10: 2, c15: 0, c45: 0, monto: 50000, estado: "ACTIVA", id: "CAU-001" },
-                        { cliente: "Bar El Centro", c10: 0, c15: 0, c45: 2, monto: 120000, estado: "ACTIVA", id: "CAU-002" },
-                        { cliente: "Hotel Los Andes", c10: 10, c15: 0, c45: 0, monto: 250000, estado: "ACTIVA", id: "CAU-003" },
-                        { cliente: "Parrilla Don Cacho", c10: 5, c15: 2, c45: 0, monto: 175000, estado: "VENCIDA", id: "CAU-004" }
-                    ],
-                    secuestrados: [], adeudados: [], arqueosPendientes: [], remitosPendientes: []
-                };
+        // ---------------- CONTROLES ----------------
+        function invalidateCacheAndReload() {
+            if (!state.fpStart || !state.fpEnd) return;
+            const a = state.fpStart.selectedDates[0] || parseDateAny($('dash-start').value);
+            const b = state.fpEnd.selectedDates[0] || parseDateAny($('dash-end').value);
+            if (!a || !b) return;
+            state.start = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+            state.end = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+            if (state.start > state.end) {
+                const t = state.start; state.start = state.end; state.end = t;
+            }
+            state.startMs = state.start.getTime();
+            state.endMs = state.end.getTime() + 86399999;
+            cargarYRenderizar();
+        }
+
+        function setQuickDate(modo, btnElement) {
+            document.querySelectorAll('.btn-pill').forEach(b => b.classList.remove('active'));
+            if (btnElement) btnElement.classList.add('active');
+            if (!state.fpStart || !state.fpEnd) return;
+            const hoy = new Date();
+            if (modo === 'hoy') {
+                state.fpStart.setDate(hoy); state.fpEnd.setDate(hoy);
+            } else if (modo === '7d') {
+                const pasado = new Date(); pasado.setDate(hoy.getDate() - 6);
+                state.fpStart.setDate(pasado); state.fpEnd.setDate(hoy);
+            } else {
+                const primero = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+                state.fpStart.setDate(primero); state.fpEnd.setDate(hoy);
+            }
+            invalidateCacheAndReload();
+        }
+
+        function toggleRows(btn, containerId, rowClass) {
+            const rows = document.querySelectorAll(`#${containerId} .${rowClass}`);
+            const expandido = btn.getAttribute('data-expanded') === 'true';
+            rows.forEach(r => r.classList.toggle('hidden-row', expandido));
+            btn.innerText = expandido ? 'Ver más ⬇️' : 'Ver menos ⬆️';
+            btn.setAttribute('data-expanded', expandido ? 'false' : 'true');
+        }
+
+        window.setQuickDate = setQuickDate;
+        window.toggleRows = toggleRows;
+        window.invalidateCacheAndReload = invalidateCacheAndReload;
+
+        function mostrarError(msg) {
+            let el = $('tablero-error');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'tablero-error';
+                el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#7f1d1d;color:#fff;padding:10px 16px;border-radius:10px;font-size:12px;max-width:90%;box-shadow:0 10px 30px rgba(0,0,0,.4)';
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 8000);
+        }
+
+        async function cargarYRenderizar() {
+            const loader = $('loader');
+            if (loader) loader.style.display = 'block';
+            try {
+                await cargarDatos();
+                renderRiesgo();
+                if (seccionesExtraVisibles) {
+                    renderOperativa();
+                    renderFinanzas();
+                }
+            } catch (e) {
+                console.error(e);
+                mostrarError('Error leyendo Firestore: ' + (e.code || e.message || 'conexión'));
+            } finally {
+                if (loader) loader.style.display = 'none';
+                document.body.style.opacity = 1;
             }
         }
 
-        window.onload = init;
-    </script>
+        function setupEntorno() {
+            // Tablero oscuro: no mezclamos el tema claro del resto de las pantallas.
+            document.body.classList.remove('light-mode', 'tema-claro');
+            document.body.classList.add('dark');
+            document.body.style.opacity = 1;
+            // vm-core aplica el tema guardado en DOMContentLoaded; el tablero
+            // mantiene su diseño oscuro para que el mapa y los gráficos se lean.
+            setTimeout(() => {
+                document.body.classList.remove('light-mode', 'tema-claro');
+                document.body.classList.add('dark');
+            }, 0);
+            initMap();
+
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            ['dash-start', 'dash-end'].forEach(id => { const el = $(id); if (el) el.removeAttribute('onchange'); });
+
+            state.fpStart = flatpickr('#dash-start', {
+                defaultDate: firstDay, dateFormat: 'Y-m-d', locale: 'es', theme: 'dark',
+                onChange: () => { if (state.fpEnd) invalidateCacheAndReload(); }
+            });
+            state.fpEnd = flatpickr('#dash-end', {
+                defaultDate: today, dateFormat: 'Y-m-d', locale: 'es', theme: 'dark',
+                onChange: () => { if (state.fpStart) invalidateCacheAndReload(); }
+            });
+
+            Chart.defaults.color = '#a0a0b0';
+            Chart.defaults.font.family = "'Outfit', sans-serif";
+            Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(0,0,0,0.8)';
+            Chart.defaults.plugins.tooltip.titleColor = '#FFD700';
+
+            const btnVolver = $('btnVolver');
+            if (btnVolver) btnVolver.onclick = () => { window.location.href = 'inicio.html?k=' + encodeURIComponent(k); };
+            const btnFlota = $('btnFlota');
+            if (btnFlota) btnFlota.style.display = 'none';
+
+            const btnMas = $('btnCargarMas');
+            if (btnMas) {
+                btnMas.onclick = function () {
+                    this.parentElement.style.display = 'none';
+                    const viewOp = $('view-operativa');
+                    const viewFin = $('view-finanzas');
+                    viewOp.style.display = 'block';
+                    viewFin.style.display = 'block';
+                    seccionesExtraVisibles = true;
+                    if (heatMapObj) heatMapObj.invalidateSize();
+                    Object.values(chartInst).forEach(c => { if (c) c.resize(); });
+                    setTimeout(() => { viewOp.style.opacity = 1; viewFin.style.opacity = 1; }, 50);
+                    renderOperativa();
+                    renderFinanzas();
+                };
+            }
+
+            window.addEventListener('resize', () => {
+                if (heatMapObj) heatMapObj.invalidateSize();
+                Object.values(chartInst).forEach(c => { if (c) c.resize(); });
+            });
+
+            invalidateCacheAndReload();
+        }
+
+        (async function init() {
+            try {
+                const tokenData = await VM.validarToken(k);
+                if (!tokenData) return VM.expulsar();
+                const userData = await VM.usuario(tokenData.usuario);
+                const valorTablero = userData && userData.TABLERO;
+                const tieneTablero = valorTablero === true || String(valorTablero).toLowerCase() === 'true' || String(valorTablero) === '1';
+                if (!tieneTablero) return VM.expulsar();
+                VM.iniciarSesion(k);
+                sessionStorage.setItem('usuarioActivo', tokenData.usuario || 'SISTEMA');
+                setupEntorno();
+            } catch (e) {
+                console.error(e);
+                VM.expulsar();
+            }
+        })();
+</script>
 </body>
 
 </html>

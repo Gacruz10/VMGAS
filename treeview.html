@@ -1,696 +1,1480 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Auditoría Pro — Trazabilidad de Stock</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root { 
-      --bg: #030508; --surface: #0b1018; --panel: #0f1823; 
-      --border: #1c2a3a; --border2: #243040; --text: #c5d4e0; 
-      --dim: #546a7b; --accent: #38bdf8; --pos: #34d399; 
-      --neg: #f87171; --warn: #fbbf24; --usr: #a855f7; 
-    }
-    
-    body.light-mode {
-      --bg: #f4f4f5; --surface: #ffffff; --panel: #e4e4e7;
-      --border: #d4d4d8; --border2: #a1a1aa; --text: #18181b;
-      --dim: #71717a; --accent: #0284c7; --pos: #059669;
-      --neg: #dc2626; --warn: #d97706; --usr: #7c3aed;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 11px; line-height: 1.3; min-height: 100vh; padding: 12px; margin: 0; transition: background 0.3s, color 0.3s; }
-    .num, td, th, span, div, input, b { font-variant-numeric: tabular-nums; }
-    
-    /* ENCABEZADOS Y HERRAMIENTAS */
-    .header { display: flex; justify-content: space-between; align-items: center; background: var(--panel); border: 1px solid var(--border); border-top: 2px solid var(--accent); border-radius: 4px; padding: 8px 16px; margin-bottom: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: all 0.3s;}
-    .header-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: var(--text); letter-spacing: 0.05em; }
-    .header-title span { color: var(--accent); }
-    .header-right { display: flex; gap: 10px; align-items: center; }
-    .filter-group { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.4); padding: 4px 10px; border-radius: 4px; border: 1px solid var(--border); }
-    body.light-mode .filter-group { background: rgba(255,255,255,0.6); }
-    .date-picker { background: transparent; border: none; color: var(--text); font-family: 'Inter', sans-serif; font-size: 11px; outline: none; font-weight: 600; cursor: pointer; color-scheme: dark; }
-    body.light-mode .date-picker { color-scheme: light; }
-    .btn-filter { background: var(--accent); color: #fff; border: none; padding: 6px 12px; border-radius: 3px; font-size: 10px; font-weight: 800; cursor: pointer; text-transform: uppercase; transition: transform 0.1s; }
-    .btn-filter:active { transform: scale(0.95); }
-    .btn-action { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; transition: background 0.2s;}
-    .btn-action:hover { background: rgba(255,255,255,0.1); }
-    body.light-mode .btn-action { background: rgba(0,0,0,0.03); } body.light-mode .btn-action:hover { background: rgba(0,0,0,0.08); }
-    
-    .theme-toggle { width: 32px; height: 32px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--text); display: flex; justify-content: center; align-items: center; font-size: 16px; cursor: pointer; transition: all 0.3s ease; }
-    .theme-toggle:hover { transform: scale(1.1); border-color: var(--accent); }
-
-    .toolbar { display:flex; justify-content:space-between; align-items: center; background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:6px 16px; margin-bottom:16px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: all 0.3s;}
-    
-    /* BADGES */
-    .badge { font-size: 9px; font-weight: 800; padding: 3px 6px; border-radius: 3px; letter-spacing: 0.05em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 4px; }
-    .badge-ok { background: rgba(52,211,153,0.15); color: var(--pos); border: 1px solid rgba(52,211,153,0.3); }
-    .badge-warn { background: rgba(251,191,36,0.15); color: var(--warn); border: 1px solid rgba(251,191,36,0.3); }
-    .badge-ruta { background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.3); }
-    .badge-alerta { background: rgba(248,113,113,0.15); color: var(--neg); border: 1px solid rgba(248,113,113,0.4); }
-    
-    #overlayCarga { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 70vh; text-align: center; }
-    .welcome-text { font-size: 14px; color: var(--text); line-height: 1.6; max-width: 450px; padding: 30px; border: 1px dashed var(--dim); border-radius: 8px; background: linear-gradient(145deg, #0b1018, #060a10); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-    body.light-mode .welcome-text { background: linear-gradient(145deg, #ffffff, #f4f4f5); box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
-
-    #mainContent { display: none; padding-bottom: 50px; }
-
-    /* JERARQUÍA VISUAL */
-    
-    /* 1. DÍA */
-    .dia-block { margin-bottom: 30px; }
-    .dia-header { background: linear-gradient(90deg, #1c2a3a, #0b1018); padding: 10px 16px; border-radius: 6px; border-left: 5px solid var(--text); margin-bottom: 15px; font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 10px; cursor: pointer; transition: background 0.3s;}
-    body.light-mode .dia-header { background: linear-gradient(90deg, #e4e4e7, #ffffff); border-left-color: var(--accent); }
-    
-    /* 2. TURNO */
-    .turno-block { border: 1px solid var(--border2); border-radius: 6px; margin-bottom: 20px; background: var(--surface); box-shadow: 0 8px 25px rgba(0,0,0,0.4); overflow: hidden; margin-left: 10px; transition: background 0.3s, border 0.3s;}
-    .turno-head { background: linear-gradient(90deg, #0d1520, #090e15); border-bottom: 1px solid var(--border2); cursor: pointer; user-select: none; transition: background 0.3s;}
-    .turno-head:hover { background: linear-gradient(90deg, #101a26, #0c121c); }
-    body.light-mode .turno-head { background: linear-gradient(90deg, #ffffff, #f4f4f5); }
-    body.light-mode .turno-head:hover { background: linear-gradient(90deg, #f4f4f5, #e4e4e7); }
-    
-    .turno-head-inner { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; font-size: 11px; }
-    .turno-id { display: flex; align-items: center; gap: 8px; }
-    .turno-id b { color: var(--accent); font-size: 13px; font-weight: 800; }
-    .chevron { color: var(--dim); transition: transform 0.2s; font-size: 10px; display:inline-block; }
-    .chevron.open { transform: rotate(90deg); color: var(--accent); }
-    .turno-stats { display: flex; gap: 10px; align-items: center; font-size: 10px; color: var(--dim); }
-    .turno-stats b { color: var(--text); }
-    
-    .section-inner { padding: 8px 6px; display: flex; flex-direction: column; gap: 6px; }
-    
-    /* 3. USUARIO */
-    .usr-block { margin: 8px 10px; border: 1px solid var(--border2); border-radius: 6px; border-left: 4px solid var(--usr); background: #130a1c; overflow: hidden; transition: background 0.3s; }
-    body.light-mode .usr-block { background: #faf5ff; }
-    .usr-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: rgba(168, 85, 247, 0.1); cursor: pointer; border-bottom: 1px solid rgba(168, 85, 247, 0.2); }
-    .usr-head:hover { background: rgba(168, 85, 247, 0.15); }
-    .usr-title { font-weight: 800; font-size: 13px; color: var(--usr); display: flex; gap: 8px; align-items: center; text-transform: uppercase; }
-    .usr-meta { display: flex; gap: 15px; color: var(--dim); font-size: 11px; align-items: center; }
-    .usr-meta b { color: var(--text); }
-    
-    /* 4. VIAJE */
-    .viaje-block { border: 1px solid var(--border2); border-radius: 4px; border-left: 3px solid var(--accent); background: #111a28; margin: 8px 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: background 0.3s; }
-    body.light-mode .viaje-block { background: #f8fafc; }
-    .viaje-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(255,255,255,0.02); cursor: pointer; }
-    .viaje-head:hover { background: rgba(255,255,255,0.05); }
-    .viaje-title { font-weight: 700; font-size: 11px; color: var(--accent); display: flex; gap: 8px; align-items: center;}
-    .viaje-meta { display: flex; gap: 10px; color: var(--dim); font-size: 10px; align-items: center; }
-    .viaje-meta b { color: var(--text); }
-    .viaje-inner { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
-    
-    /* STOCKS Y CAJAS */
-    .st-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; background: rgba(0,0,0,0.4); padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border); margin: 0 6px; transition: background 0.3s;}
-    body.light-mode .st-line { background: rgba(0,0,0,0.03); }
-    .st-grupo { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .st-lbl { font-size: 9px; font-weight: 800; letter-spacing: 0.05em; width: 55px; text-transform: uppercase;}
-    .st-lbl.pos { color: var(--pos); } .st-lbl.warn { color: var(--warn); } .st-lbl.dim { color: var(--dim); } .st-lbl.accent { color: var(--accent); }
-    .v-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 6px; }
-    .m-chip { font-size: 11px; display: flex; align-items: center; gap: 4px; background: var(--panel); padding: 3px 8px; border-radius: 3px; border: 1px solid var(--border); transition: background 0.3s;}
-    .m-chip span { color: var(--dim); font-size: 9px; font-weight: 700; }
-    .m-chip .l { color: var(--pos); font-weight: 800; } .m-chip .v { color: var(--warn); font-weight: 800; }
-    
-    /* 5. OPERACIONES */
-    .bd1-section { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; transition: background 0.3s;}
-    body.light-mode .bd1-section { background: rgba(0,0,0,0.02); }
-    .op-tira { display: grid; grid-template-columns: 35px 20px 140px 90px 95px 30px 30px 30px 90px 85px 85px 1fr; align-items: center; gap: 6px; padding: 6px 10px; font-size: 10px; border-bottom: 1px solid var(--border); font-family: 'Inter', monospace; white-space: nowrap; transition: background 0.3s; }
-    
-    .op-tira:nth-child(even) { background: rgba(255,255,255,0.02); }
-    body.light-mode .op-tira:nth-child(even) { background: rgba(0,0,0,0.03); }
-    .op-tira:hover { background: rgba(56,189,248,0.05); }
-    
-    .op-time { color: var(--dim); font-weight: 600; }
-    .op-cli-nombre { flex: 1; color: var(--text); font-weight: 700; overflow: hidden; text-overflow: ellipsis; cursor: default; }
-    .op-cli-tipo { width: 90px; text-align: center; font-size: 8px; color: var(--dim); border: 1px dashed var(--border2); padding: 2px 0; border-radius: 2px; background: rgba(0,0,0,0.2);}
-    .op-tag { width: 95px; text-align: center; font-size: 8px; font-weight: 800; padding: 2px 0; border-radius: 3px; }
-    
-    .bg-venta { background: rgba(52,211,153,0.15); color: var(--pos); border: 1px solid rgba(52,211,153,0.3); }
-    .bg-consig { background: rgba(251,191,36,0.15); color: var(--warn); border: 1px solid rgba(251,191,36,0.3); }
-    .bg-comodato { background: rgba(167,139,250,0.15); color: var(--usr); border: 1px solid rgba(167,139,250,0.3); } 
-    .bg-caucion { background: rgba(244,114,182,0.15); color: #f472b6; border: 1px solid rgba(244,114,182,0.3); } 
-    .bg-flot { background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.3); }
-    .bg-alerta { background: rgba(248,113,113,0.15); color: var(--neg); border: 1px solid rgba(248,113,113,0.3); }
-    
-    .op-env { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
-    .op-env span { font-size: 7px; color: var(--dim); } .op-env b { font-size: 11px; color: var(--accent); font-weight: 800; }
-    .op-mon { display: flex; align-items: baseline; gap: 3px; border-left: 1px solid var(--border); padding-left: 8px; }
-    .op-mon .lbl { color: var(--dim); font-size: 8px; width: 14px; }
-    .op-mon b { text-align: right; flex: 1; font-weight: 800; color: var(--text); }
-    
-    .alerta-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 10px; border-bottom: 1px solid var(--border); background: rgba(248,113,113,0.05); border-left: 3px solid var(--neg); }
-    .alerta-time { color: var(--dim); width: 40px; font-weight: 600;} .alerta-user { color: var(--text); font-weight: 800; width: 50px; } .alerta-desc { flex: 1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    
-    .collapsible { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.25s ease-out; }
-    .collapsible.collapsed { grid-template-rows: 0fr; }
-    .collapsible > div { overflow: hidden; }
-    
-    @keyframes pulse-glow { 0% { text-shadow: 0 0 5px var(--accent); opacity: 0.8; } 50% { text-shadow: 0 0 20px var(--accent); opacity: 1; } 100% { text-shadow: 0 0 5px var(--accent); opacity: 0.8; } }
-    @keyframes pulse-auto { 0% { box-shadow: 0 0 5px var(--neg); opacity: 0.8; } 50% { box-shadow: 0 0 15px var(--neg); opacity: 1; } 100% { box-shadow: 0 0 5px var(--neg); opacity: 0.8; } }
-    .pulse-auto { animation: pulse-auto 2s infinite; border: 1px solid var(--neg); }
-
-    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 100000; }
-    .modal { background: var(--surface); border: 1px solid var(--accent); border-radius: 8px; padding: 20px; width: 95%; max-width: 600px; box-shadow: 0 15px 40px rgba(0,0,0,0.9); }
-    body.light-mode .modal { background: #ffffff; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VM Gas · Visor Pro</title>
+<style>
+:root{--bg:#eef1f6;--card:#ffffff;--head:#ffffff;--line:#dfe4ee;--text:#1c2638;--dim:#6b7689;--blue:#1e6fd9;--green:#0f9d58;--orange:#e8820c;--red:#e5484d;--purple:#7c3aed;--purpleBg:#f3ecff;--turnoBd:#e5a9ac;--turnoBg:#fbf1f0;--shadow:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+body.dark{--bg:#0e1420;--card:#18213a;--head:#141c30;--line:#2a3555;--text:#e6ebf5;--dim:#8f9bb8;--blue:#4c9bff;--green:#34d399;--orange:#fb923c;--red:#f87171;--purple:#a78bfa;--purpleBg:#231a3d;--turnoBd:#7c3038;--turnoBg:#201419;--shadow:none}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;-webkit-text-size-adjust:100%}
+.top{position:sticky;top:0;z-index:20;background:var(--head);box-shadow:var(--shadow);padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.brand{font-weight:900;letter-spacing:.5px;color:var(--blue);font-size:15px}
+.brand span{color:var(--dim);font-weight:600}
+input,select,button,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:36px}
+input[type=date]{color-scheme:light}
+body.dark input[type=date]{color-scheme:dark}
+button{cursor:pointer;white-space:nowrap}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent}
+button.on{border-color:var(--blue);color:var(--blue);font-weight:700}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tabs button{flex:1}
+main{padding:12px;padding-bottom:110px;max-width:1280px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin:10px 0;overflow:hidden}
+details{margin:0}
+details>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--dim);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+.dayhead{background:var(--head);border-left:4px solid var(--blue)}
+.turnhead{border-left:4px solid var(--red)}
+.turnhead.closed{border-left-color:var(--dim)}
+/* Bloque TURNO: marco rojizo para diferenciarlo del bloque DÍA (azul) */
+.card.turno{border-color:var(--turnoBd);background:var(--turnoBg)}
+.card.turno>.turnhead{background:var(--turnoBg)}
+.card.turno>.stock-grid>.strip{background:var(--turnoBg)}
+.purple{background:var(--purpleBg);border:1px solid var(--purple);border-radius:10px;margin:10px;overflow:hidden}
+.purple>summary{color:var(--purple);font-weight:800}
+.trip{border:1px solid var(--line);border-radius:10px;margin:8px;background:var(--card)}
+.trip>summary{background:var(--bg);border-radius:10px}
+.body{padding:10px 14px}
+.pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.3px;white-space:nowrap}
+.p-live{background:rgba(229,72,77,.12);color:var(--red);border:1px solid var(--red)}
+.p-closed{background:var(--bg);color:var(--dim);border:1px solid var(--line)}
+.p-route{background:rgba(232,130,12,.12);color:var(--orange);border:1px solid var(--orange)}
+.p-done{background:rgba(15,157,88,.12);color:var(--green);border:1px solid var(--green)}
+.p-tag{background:rgba(30,111,217,.1);color:var(--blue);border:1px solid var(--blue)}
+.muted{color:var(--dim);font-size:12px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--red)!important}
+.money{font-weight:800;color:var(--green)}
+.money.blue{color:var(--blue)}
+.strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
+.stock-grid{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stock-grid>.strip{border-top:0;background:var(--card)}
+.viaje-stock{display:grid;grid-template-columns:1fr;gap:8px;padding:0 0 8px}
+.viaje-stock>.strip{border:0;padding:0}
+.lbl{font-size:11px;font-weight:800;letter-spacing:.4px;margin-right:4px}
+.l-ini{color:var(--green)}.l-fin{color:var(--orange)}.l-tot{color:var(--blue)}
+.qbox{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 7px;font-size:12px;font-variant-numeric:tabular-nums}
+.qbox b.o{color:var(--orange)}
+.qbox .sep{color:var(--dim)}
+.stat{display:flex;gap:6px;align-items:baseline}
+.stat .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.3px}
+.sale{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:9px 10px;border-top:1px solid var(--line);cursor:pointer}
+.sale:hover{background:var(--bg)}
+.sale .hora{font-weight:700;color:var(--dim);font-size:12px}
+.sale .cli{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.sale .det{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--dim);align-items:center}
+.sale .tot{font-weight:800;text-align:right}
+.sale.con-gasto{background:rgba(229,72,77,.045);box-shadow:inset 3px 0 0 var(--red)}
+.sale.con-gasto:hover{background:rgba(229,72,77,.09)}
+.sale .tot.gasto{color:var(--red);font-weight:900}
+.gasto-tag{font-size:11px;font-weight:900;color:var(--red);background:rgba(229,72,77,.12);border:1px solid var(--red);border-radius:999px;padding:1px 7px;letter-spacing:.3px;white-space:nowrap}
+.gasto-pend{font-size:10px;font-weight:900;color:var(--orange);background:rgba(232,130,12,.12);border:1px solid var(--orange);border-radius:999px;padding:1px 7px;letter-spacing:.3px;white-space:nowrap}
+.gasto-ok{font-size:10px;font-weight:900;color:var(--green);background:rgba(15,157,88,.12);border:1px solid var(--green);border-radius:999px;padding:1px 7px;letter-spacing:.3px;white-space:nowrap}
+.money.gasto{color:var(--red)}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);-webkit-overflow-scrolling:touch;max-height:72vh}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:max-content}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--head);z-index:2;cursor:pointer;font-size:12px;color:var(--dim);font-weight:700}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+td.sticky,th.sticky{position:sticky;left:0;background:var(--card);z-index:1}
+th.sticky{z-index:3;background:var(--head)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--bg)}
+tbody tr.sel td{background:rgba(30,111,217,.14)}
+tbody tr.fila-gasto:not(.sel) td{background:rgba(229,72,77,.055)}
+tbody tr.fila-gasto:hover:not(.sel) td{background:rgba(229,72,77,.11)}
+td.celda-gasto{color:var(--red)!important;font-weight:900}
+tfoot td{font-weight:800;background:var(--head);position:sticky;bottom:0}
+.modal{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:680px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media(min-width:720px){.modal{align-items:center}.sheet{border-radius:16px}}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.fgrid input{color:var(--text)}
+.fgrid input.changed{border-color:var(--orange);background:rgba(232,130,12,.08)}
+.warnbox{background:rgba(229,72,77,.08);border:1px solid var(--red);color:var(--red);padding:8px 10px;border-radius:8px;font-size:12px;margin:10px 0}
+.selbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--blue);padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:none;z-index:30;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.selbar.show{display:block}
+.loader{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.3);z-index:60;color:#fff;font-weight:700}
+.loader.show{display:flex}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);padding:10px 16px;border-radius:10px;display:none;z-index:70;max-width:90vw}
+.toast.show{display:block}
+.filters{display:none;margin-top:8px}
+.filters.open{display:block}
+.cols-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(min-width:720px){.cols-grid{grid-template-columns:repeat(3,1fr)}}
+label.ck{display:flex;gap:6px;align-items:center;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
+.summary .card{margin:0;padding:10px 14px;min-width:140px;flex:1}
+@media(max-width:600px){
+  .sale{grid-template-columns:1fr auto}
+  .sale .hora{display:none}
+  .sale .det{grid-column:1/-1}
+  .strip{padding:8px 10px}
+  .purple{margin:8px 4px}
+  .trip{margin:6px 4px}
+  .body{padding:8px 10px}
+  .fgrid{grid-template-columns:1fr}
+}
+/* ---- Densidad escritorio ---- */
+main{max-width:1500px;padding:8px 10px;padding-bottom:110px}
+.top{padding:8px 12px}
+.summary{gap:8px}
+.summary .card{padding:7px 12px;min-width:120px;margin:0}
+.summary .card>div:nth-child(2){font-size:15px!important}
+.card{margin:6px 0}
+details>summary{padding:6px 10px;gap:8px}
+.dayhead{padding:6px 10px}
+.turnhead{padding:6px 10px}
+.purple{margin:6px}
+.purple>summary{padding:6px 10px}
+.trip{margin:5px}
+.body{padding:6px 10px}
+.strip{padding:5px 10px;gap:6px}
+.qbox{font-size:11px;padding:2px 6px;gap:3px}
+.stat .k{font-size:10px}
+@media(min-width:601px){
+  .sale{grid-template-columns:52px minmax(0,1fr) auto auto;padding:5px 10px;gap:8px}
+  .sale .det{grid-column:auto;justify-self:end;font-size:11px;order:2}
+  .sale .tot{min-width:110px;order:3}
+  .stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .viaje-stock{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+}
+@media(min-width:1000px){
+  .stock-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stock-grid>.strip{padding:5px 8px}
+  .stock-grid .qbox{padding:2px 4px;gap:2px}
+  .stock-grid .lbl{margin-right:2px}
+}
+/* ---- Edición en planilla ---- */
+td.editable{cursor:cell;box-shadow:inset 0 0 0 1px var(--line)}
+td.pend{background:rgba(232,130,12,.18)!important;font-weight:700}
+.cell-in{width:100%;min-width:90px;padding:3px 6px;min-height:28px;font-size:13px}
+#editHint{font-size:12px}
+</style>
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
+  <script>
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
+  </script>
 
-<script>
-  // Inicializar tema visual rápidamente para evitar el parpadeo blanco/negro
-  if (localStorage.getItem('vm_theme') === 'light') {
-    document.body.classList.add('light-mode');
-  }
-</script>
 
-<div class="header">
-  <div class="header-left">
-    <div class="header-title">AUDITORÍA <span>PRO</span></div>
+<div class="top">
+  <div class="row">
+    <div class="brand">VM GAS <span>· VISOR PRO</span></div>
+    <div class="grow"></div>
+    <input type="date" id="fDesde" aria-label="Desde">
+    <input type="date" id="fHasta" aria-label="Hasta">
+    <button class="primary" id="btnBuscar">Buscar</button>
+    <button id="btnTheme" class="ghost" title="Tema">🌙</button>
+    <button id="btnVolver" class="ghost" title="Volver">⬅</button>
   </div>
-  <div class="header-right">
-    <button class="theme-toggle" onclick="window.toggleTheme()" id="btnTheme">🌙</button>
-    <div class="filter-group">
-        <span style="color:var(--dim); font-size:10px; font-weight:600;">DESDE</span>
-        <input type="date" id="fechaDesde" class="date-picker">
-        <div class="v-sep"></div>
-        <span style="color:var(--dim); font-size:10px; font-weight:600;">HASTA</span>
-        <input type="date" id="fechaHasta" class="date-picker">
-        <button class="btn-filter" onclick="window.iniciarCarga()">AUDITAR</button>
-        <button class="btn-filter" style="background:rgba(128,128,128,0.2); color:var(--text);" onclick="window.volverInicio()">SALIR</button>        
+  <div class="row" style="margin-top:8px">
+    <button id="btnFiltros">Filtros</button>
+    <button id="btnDesplegar">▼ Desplegar todo</button>
+    <button id="btnContraer">▲ Contraer todo</button>
+    <div class="grow"></div>
+    <button id="btnCols">Columnas</button>
+    <span id="editHint" class="muted" style="display:none">Tocá una celda para editarla</span>
+    <button id="btnEditar" title="Editar celdas de la planilla">✎ Editar</button>
+    <button id="btnCsv">CSV</button>
+  </div>
+  <div class="filters" id="panelFiltros">
+    <div class="row">
+      <input id="fQ" placeholder="Cliente, usuario o N°" style="flex:1;min-width:160px">
+      <select id="fTipo"><option value="">Todos los tipos</option></select>
+      <select id="fUsr"><option value="">Todos los choferes/usuarios</option></select>
+      <button id="btnLimpiarF">Limpiar</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="on" data-view="det">Detallada</button>
+    <button data-view="pla">Planilla</button>
+  </div>
+</div>
+
+<main>
+  <div class="summary" id="resumenRango"></div>
+  <div id="vistaDet"></div>
+  <div id="vistaPla" style="display:none"></div>
+  <div id="vacio" class="muted" style="text-align:center;padding:40px;display:none">Sin registros en el rango seleccionado.</div>
+</main>
+
+<div class="selbar" id="selbar">
+  <div id="selTxt" class="num" style="font-size:13px;margin-bottom:8px"></div>
+  <div class="row">
+    <button class="primary" id="btnCopiar">Copiar selección</button>
+    <button id="btnLimpiarSel">Quitar selección</button>
+  </div>
+</div>
+
+<div class="selbar" id="pendBar">
+  <div class="row between">
+    <b id="pendTxt"></b>
+    <div class="row">
+      <button id="pendDescartar">Descartar</button>
+      <button class="primary" id="pendGuardar">Guardar cambios</button>
     </div>
   </div>
 </div>
 
-<div class="toolbar">
-  <div style="display:flex; gap:10px;">
-    <button class="btn-action" onclick="window.vistaChoferes()">👀 Vista Resumida</button>
-    <button class="btn-action" onclick="window.expandirTodo()">🔽 Desplegar Todo</button>
-    <button class="btn-action" onclick="window.contraerTodo()">🔼 Contraer Todo</button>
-  </div>
-  <div style="color:var(--dim); font-size:11px; display:flex; align-items:center;">
-    ⏱️ Sesión expira en: <span id="timerText" style="color:var(--neg); font-weight:900; margin-left:6px; font-size:13px; font-variant-numeric:tabular-nums; text-shadow: 0 0 5px rgba(248,113,113,0.3);">20:00</span>
-  </div>
-</div>
+<!-- Ficha: ver y editar -->
+<div class="modal" id="fichaModal"><div class="sheet">
+  <div class="row"><b class="grow" style="font-size:15px">Operación</b><button id="btnCerrarFicha" class="ghost">✖</button></div>
+  <div id="fichaBody" style="margin-top:10px"></div>
+</div></div>
 
-<div id="overlayCarga">
-  <div class="welcome-text" id="msgBienvenida">
-    <div style="font-size:40px; margin-bottom:15px; color:var(--dim);">🛡️</div>
-    <h2 style="font-family:'Syne', sans-serif; color:var(--text); letter-spacing:1px; margin-bottom:10px;">MOTOR DE TRAZABILIDAD</h2>
-    <p style="color:var(--dim); font-size:12px;">Seleccione el rango de fechas en el panel superior y presione <b style="color:var(--accent)">AUDITAR</b> para extraer y decodificar el historial de operaciones.</p>
+<!-- Confirmación con PIN -->
+<div class="modal" id="confModal"><div class="sheet" style="max-width:480px">
+  <div class="row"><b class="grow" id="confTitulo" style="font-size:15px"></b><button id="confX" class="ghost">✖</button></div>
+  <div id="confBody" style="margin:10px 0" class="muted"></div>
+  <label class="muted" style="display:block;margin-top:8px">Motivo (obligatorio)</label>
+  <textarea id="confMotivo" rows="2" style="width:100%"></textarea>
+  <label class="muted" style="display:block;margin-top:8px">PIN (dinámico o maestro)</label>
+  <input id="confPin" type="password" autocomplete="off" autocapitalize="off" style="width:100%">
+  <div class="row" style="margin-top:14px;justify-content:flex-end">
+    <button id="confCancelar">Cancelar</button>
+    <button id="confOk" class="primary">Confirmar</button>
   </div>
-</div>
+</div></div>
 
-<div id="mainContent"></div>
-
-<div class="modal-overlay" id="mapModal">
-  <div class="modal">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
-      <h3 style="margin:0; color:var(--accent); font-family:'Syne', sans-serif;">📍 Ubicación GPS de la Operación</h3>
-      <button onclick="document.getElementById('mapModal').style.display='none'" style="background:transparent; border:none; color:var(--dim); cursor:pointer; font-size:18px;">✖</button>
-    </div>
-    <div id="mapContainer" style="width: 100%; height: 350px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--border);">
-      </div>
-    <button class="btn-action" style="width:100%; margin-top:15px; background: rgba(56,189,248,0.1); color: var(--accent); border-color: var(--accent); font-size: 13px;" id="btnAbrirMaps">
-      Abrir en App de Google Maps 🗺️
-    </button>
+<!-- Columnas -->
+<div class="modal" id="colsModal"><div class="sheet">
+  <div class="row"><b class="grow">Columnas de la planilla</b><button id="btnCerrarCols" class="ghost">✖</button></div>
+  <div class="row" style="margin:10px 0">
+    <button id="btnColsBasicas">Básicas</button>
+    <button id="btnColsTodas">Todas</button>
   </div>
-</div>
+  <div class="cols-grid" id="colsGrid"></div>
+</div></div>
+
+<div class="loader" id="loader">Cargando…</div>
+<div class="toast" id="toast"></div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getFirestore, doc, getDoc, getDocs, collection, query, where, writeBatch, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-  const firebaseConfig = {
-      apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
-      authDomain: "vmgaslr.firebaseapp.com",
-      projectId: "vmgaslr",
-      storageBucket: "vmgaslr.firebasestorage.app",
-      messagingSenderId: "75859850089",
-      appId: "1:75859850089:web:fc551c770bbf4ae25803f8"
-  };
+const app = initializeApp({
+  apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
+  authDomain: "vmgaslr.firebaseapp.com",
+  projectId: "vmgaslr",
+  storageBucket: "vmgaslr.firebasestorage.app",
+  messagingSenderId: "75859850089",
+  appId: "1:75859850089:web:fc551c770bbf4ae25803f8"
+});
+const db = getFirestore(app);
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
+// ---------- Utilidades ----------
+const $ = id => document.getElementById(id);
+const SIZES = [10, 15, 45];
+const num = v => Number(v) || 0;
+const pad2 = n => String(n).padStart(2, '0');
+const normU = v => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseDay = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fechaParaInput = s => {
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const p = String(s).split('/');
+  if (p.length === 3 && p[0] && p[1] && p[2]) return `${p[2]}-${pad2(p[1])}-${pad2(p[0])}`;
+  return '';
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat('es-AR');
+const fm = n => { n = Math.round(num(n)); return (n < 0 ? '-' : '') + '$' + nf.format(Math.abs(n)); };
+const fq = n => nf.format(Math.round(num(n)));
+const hm = ms => ms ? new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '--:--';
+const diaLabel = ms => ms ? new Date(ms).toLocaleDateString('es-AR') : '';
+const qCls = n => num(n) < 0 ? 'neg' : '';
 
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzi1x000HsPSQsWgz65jYWDWZI3cNQoKhoU5XCKagYcqs4en-d1YzO2sbnmzWlLIa9Vvw/exec"; 
-  
-  const urlParams = new URLSearchParams(window.location.search);
-  let token = urlParams.get('k') || urlParams.get('token');
-  
-  if (!token) {
-      token = sessionStorage.getItem('k');
+function parseFH(f, h) {
+  if (!f) return 0;
+  const p = String(f).split('/').map(Number);
+  if (p.length !== 3 || p.some(isNaN)) return 0;
+  const t = String(h || '0:0:0').split(':').map(Number);
+  return new Date(p[2], p[1] - 1, p[0], t[0] || 0, t[1] || 0, t[2] || 0).getTime();
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+const loader = on => $('loader').classList.toggle('show', !!on);
+
+// ---------- Columnas de la planilla ----------
+const COLS = [
+  { k: 'usuario', l: 'USUARIO', t: 'txt', def: 1, v: m => m.usuario },
+  { k: 'tipo', l: 'TIPO', t: 'txt', def: 1, v: m => m.tipo },
+  { k: 'fecha', l: 'FECHA', t: 'txt', def: 1, v: m => m.fecha },
+  { k: 'hora', l: 'HORA', t: 'txt', def: 1, v: m => m.hora },
+  { k: 'cliente', l: 'CLIENTE', t: 'txt', def: 1, v: m => m.cliente },
+  { k: 'L10', l: 'LLENOS 10', t: 'n', def: 1, v: m => m.L[10] },
+  { k: 'L15', l: 'LLENOS 15', t: 'n', def: 1, v: m => m.L[15] },
+  { k: 'L45', l: 'LLENOS 45', t: 'n', def: 1, v: m => m.L[45] },
+  { k: 'total', l: 'TOTAL', t: 'm', def: 1, v: m => m.totalNeto },
+  { k: 'efe', l: 'EFECTIVO', t: 'm', def: 1, v: m => m.efeNeto },
+  { k: 'tra', l: 'TRANSF.', t: 'm', def: 1, v: m => m.tra },
+  { k: 'GASTO_TOTAL', l: 'GASTO', t: 'm', def: 1, v: m => m.gasto },
+  { k: 'V10', l: 'VACÍOS 10', t: 'n', v: m => m.V[10] },
+  { k: 'V15', l: 'VACÍOS 15', t: 'n', v: m => m.V[15] },
+  { k: 'V45', l: 'VACÍOS 45', t: 'n', v: m => m.V[45] },
+  { k: 'N', l: 'N° operación', t: 'txt', v: m => m.id },
+  { k: 'ID_CLIENTE', l: 'ID cliente', t: 'txt', v: m => m.raw.ID_CLIENTE || '' },
+  { k: 'idTurno', l: 'ID turno', t: 'txt', v: m => m.turnoId || '' },
+  { k: 'idViaje', l: 'ID viaje', t: 'txt', v: m => m.viajeId || '' },
+  { k: 'COMISION_TOTAL', l: 'Comisión', t: 'm', v: m => num(m.raw.COMISION_TOTAL) },
+  { k: 'clienteZona', l: 'Zona', t: 'txt', v: m => m.raw.clienteZona || '' },
+  { k: 'clienteCategoria', l: 'Categoría', t: 'txt', v: m => m.raw.clienteCategoria || '' },
+  { k: 'operacionEnvase', l: 'Operación envase', t: 'txt', v: m => m.raw.operacionEnvase || '' },
+  { k: 'esPagoDeuda', l: 'Cobro deuda', t: 'txt', v: m => m.raw.esPagoDeuda ? 'SÍ' : '' },
+  { k: 'esFlotante', l: 'Flotante', t: 'txt', v: m => m.raw.esFlotante ? 'SÍ' : '' },
+  { k: 'ventaDesdePlanta', l: 'Retira en planta', t: 'txt', v: m => m.raw.ventaDesdePlanta ? 'SÍ' : '' },
+  { k: 'garrafas', l: 'Detalle garrafas', t: 'txt', v: m => m.raw.garrafas || '' }
+];
+const COL_KEYS = COLS.map(c => c.k);
+const colByKey = k => COLS.find(c => c.k === k);
+const visibleCols = () => S.cols.map(colByKey).filter(Boolean);
+
+// Campos editables de una operación (k = campo en movimientos)
+const EDITABLE = [
+  { k: 'USUARIO', l: 'Usuario', t: 'txt' },
+  { k: 'C', l: 'Cliente', t: 'txt' },
+  { k: 'TIPO', l: 'Tipo', t: 'txt' },
+  { k: 'FECHA', l: 'Fecha (dd/mm/aaaa)', t: 'txt' },
+  { k: 'HORA', l: 'Hora (hh:mm:ss)', t: 'txt' },
+  { k: 'ALL10', l: 'Llenos 10', t: 'int' },
+  { k: 'ALL15', l: 'Llenos 15', t: 'int' },
+  { k: 'ALL45', l: 'Llenos 45', t: 'int' },
+  { k: 'AV10', l: 'Vacíos 10', t: 'int' },
+  { k: 'AV15', l: 'Vacíos 15', t: 'int' },
+  { k: 'AV45', l: 'Vacíos 45', t: 'int' },
+  { k: 'TOTAL', l: 'Total $', t: 'int' },
+  { k: 'E$', l: 'Efectivo $', t: 'int' },
+  { k: 'T$', l: 'Transferencia $', t: 'int' },
+  { k: 'ID_CLIENTE', l: 'ID cliente', t: 'txt' },
+  { k: 'idViaje', l: 'ID viaje (vacío = sin camión)', t: 'txt' },
+  { k: 'idTurno', l: 'ID turno', t: 'txt' },
+  { k: 'GASTO_TOTAL', l: 'Gasto $', t: 'int' },
+  { k: 'COMISION_TOTAL', l: 'Comisión $', t: 'int' },
+  { k: 'clienteZona', l: 'Zona', t: 'txt' },
+  { k: 'clienteCategoria', l: 'Categoría', t: 'txt' },
+  { k: 'operacionEnvase', l: 'Operación envase', t: 'txt' },
+  { k: 'esPagoDeuda', l: 'Cobro deuda (S/N)', t: 'bool' },
+  { k: 'esFlotante', l: 'Flotante (S/N)', t: 'bool' },
+  { k: 'ventaDesdePlanta', l: 'Retira en planta (S/N)', t: 'bool' },
+  { k: 'garrafas', l: 'Detalle garrafas', t: 'txt' }
+];
+
+// ---------- Estado ----------
+const S = {
+  view: 'det',
+  usuarioSesion: 'SISTEMA',
+  cols: [],
+  sel: new Set(),
+  sort: { k: 'ms', dir: -1 },
+  f: { q: '', tipo: '', usr: '' },
+  ventas: [],
+  dias: [],
+  byId: new Map(),
+  actual: null,
+  accion: null,
+  editMode: false,
+  pend: new Map()
+};
+let autoRefreshBusy = false;
+let lastAutoRefresh = 0;
+let sesionLista = false;
+
+// ---------- Sesión ----------
+const entrada = new URLSearchParams(window.location.search);
+let TOKEN = VM.tokenActual();
+if (!TOKEN) { location.replace('inicio.html'); throw new Error('Sin sesión'); }
+sessionStorage.setItem('k', TOKEN);
+history.replaceState({}, document.title, location.pathname);
+
+async function validarSesion() {
+  try {
+    const d = await VM.validarToken(TOKEN);
+    if (!d) { location.replace('inicio.html'); return false; }
+    S.usuarioSesion = d.usuario || 'SISTEMA';
+    sessionStorage.setItem('usuarioActivo', S.usuarioSesion);
+    VM.iniciarSesion(TOKEN);
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('Error de conexión al validar la sesión');
+    return false;
   }
+}
 
-  if (!token) {
-      window.location.replace('index.html');
-      throw new Error("Sin sesión activa.");
+// ---------- Carga y modelo ----------
+function diasStrings(d1, fin) {
+  const out = [];
+  for (let t = d1.getTime(); t <= fin; t += 86400000) {
+    const d = new Date(t);
+    const a = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    const b = `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+    out.push(a);
+    if (b !== a) out.push(b);
   }
+  return out;
+}
 
-  sessionStorage.setItem('k', token);
-  window.history.replaceState({}, document.title, window.location.pathname);
+const emptyT = () => ({ n: 0, tot: 0, efe: 0, tra: 0, gastos: 0, L: { 10: 0, 15: 0, 45: 0 }, V: { 10: 0, 15: 0, 45: 0 } });
+function sumar(list) {
+  const t = emptyT();
+  list.forEach(v => {
+    t.n++; t.tot += v.totalNeto; t.efe += v.efeNeto; t.tra += v.tra; t.gastos += (v.gasto || 0);
+    SIZES.forEach(k => { t.L[k] += v.L[k]; t.V[k] += v.V[k]; });
+  });
+  return t;
+}
 
-  // CONFIGURACIÓN DE TEMA CLARO/OSCURO
-  window.toggleTheme = function() {
-    const isLight = document.body.classList.toggle('light-mode');
-    const btn = document.getElementById('btnTheme');
-    if (isLight) {
-        localStorage.setItem('vm_theme', 'light');
-        btn.textContent = '☀️';
-    } else {
-        localStorage.setItem('vm_theme', 'dark');
-        btn.textContent = '🌙';
-    }
-  };
-  document.getElementById('btnTheme').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+async function cargar() {
+  if (S.pend.size && !confirm('Hay cambios sin guardar en la planilla. ¿Descartarlos y cambiar de rango?')) return;
+  const d1 = parseDay($('fDesde').value), d2 = parseDay($('fHasta').value);
+  if (!d1 || !d2 || d2 < d1) return toast('Rango de fechas inválido');
+  if ((d2 - d1) / 86400000 + 1 > 62) return toast('El rango máximo es de 62 días');
 
-  let timerInterval;
+  const ini = d1.getTime();
+  const fin = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate(), 23, 59, 59, 999).getTime();
+  const dias = diasStrings(d1, fin);
 
-  async function validarSesionFirebase() {
-      try {
-          const docRef = doc(db, "tokens", token);
-          const docSnap = await getDoc(docRef);
-          
-          if (!docSnap.exists()) {
-              alert("⚠️ Sesión inválida.");
-              window.location.replace('index.html');
-              return;
-          }
-          
-          const tokenData = docSnap.data();
-          if (tokenData.expira && Date.now() > tokenData.expira) {
-              alert("⏱️ La sesión ha expirado.");
-              window.location.replace('index.html');
-              return;
-          }
+  loader(true);
+  try {
+    const [uSnap, tSnap, tAbSnap, cSnap] = await Promise.all([
+      getDocs(collection(db, 'usuarios')),
+      getDocs(query(collection(db, 'turnos'), where('timestampAperturaMs', '>=', ini - 2 * 86400000), where('timestampAperturaMs', '<=', fin))),
+      getDocs(query(collection(db, 'turnos'), where('estado', '==', 'ABIERTO'))),
+      getDocs(query(collection(db, 'ccarga'), where('timestampMs', '>=', ini), where('timestampMs', '<=', fin)))
+    ]);
 
-          iniciarAplicacion();
-      } catch (error) {
-          console.error("Error conectando con Firebase:", error);
-          alert("Error de conexión al validar sesión.");
-          window.location.replace('index.html');
-      }
-  }
+    const mapU = {};
+    uSnap.forEach(x => {
+      const u = x.data();
+      [x.id, u.nombre_mostrar, u.nombre_completo].forEach(v => { if (v) mapU[normU(v)] = normU(x.id); });
+    });
 
-  function iniciarAplicacion() {
-      const hoy = new Date();
-      const hace4Dias = new Date();
-      hace4Dias.setDate(hoy.getDate() - 3);
-      document.getElementById('fechaDesde').value = hoy.toISOString().split('T')[0];
-      document.getElementById('fechaHasta').value = hoy.toISOString().split('T')[0];
-      
-      let timeLeft = 600; 
-      timerInterval = setInterval(() => {
-          timeLeft--;
-          if (timeLeft <= 0) {
-              clearInterval(timerInterval);
-              alert("Por seguridad, el tiempo de sesión en la auditoría ha finalizado.");
-              window.location.replace('index.html');
-          } else {
-              const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
-              const s = (timeLeft % 60).toString().padStart(2, '0');
-              document.getElementById('timerText').innerText = `${m}:${s}`;
-          }
-      }, 1000);
-  }
-
-  window.expandirTodo = function() {
-      document.querySelectorAll('.collapsible').forEach(el => el.classList.remove('collapsed'));
-      document.querySelectorAll('.chevron').forEach(el => el.classList.add('open'));
-  }
-  
-  window.contraerTodo = function() {
-      document.querySelectorAll('.collapsible').forEach(el => el.classList.add('collapsed'));
-      document.querySelectorAll('.chevron').forEach(el => el.classList.remove('open'));
-  }
-  
-  window.vistaChoferes = function() {
-      window.contraerTodo(); 
-      document.querySelectorAll('.turno-block > .collapsible, .dia-block > .collapsible, .usr-block > .collapsible').forEach(el => el.classList.remove('collapsed'));
-      document.querySelectorAll('.turno-head .chevron, .dia-header .chevron, .usr-head .chevron').forEach(el => el.classList.add('open'));
-  }
-
-  window.toggleSection = function(id) {
-    const el = document.getElementById(id);
-    const chev = document.getElementById('chev-' + id);
-    if(el) el.classList.toggle('collapsed');
-    if(chev) chev.classList.toggle('open');
-  }
-
-  window.volverInicio = function() {
-    window.location.href = token ? `inicio.html?k=${token}` : 'inicio.html';
-  }
-
-  window.abrirMapa = function(coordenadas) {
-    if (!coordenadas || coordenadas === '-' || String(coordenadas).trim() === '' || coordenadas === 'SIN_GPS') {
-      alert("⚠️ No hay coordenadas GPS registradas para esta operación.");
-      return;
-    }
-
-    let coordsPuras = String(coordenadas).trim();
-    const matchQ = coordsPuras.match(/[?&]q=([^&]+)/);
-    if (matchQ) coordsPuras = decodeURIComponent(matchQ[1]);
-
-    const urlAbrir  = `https://maps.google.com/maps?q=${encodeURIComponent(coordsPuras)}`;
-    const urlIframe = `https://maps.google.com/maps?q=${encodeURIComponent(coordsPuras)}&z=15&output=embed`;
-
-    const mapContainer = document.getElementById('mapContainer');
-    mapContainer.innerHTML = `<iframe width="100%" height="100%" frameborder="0" style="border:0" src="${urlIframe}" allowfullscreen loading="lazy"></iframe>`;
-
-    document.getElementById('btnAbrirMaps').onclick = () => window.open(urlAbrir, '_blank');
-    document.getElementById('mapModal').style.display = 'flex';
-  }
-
-  window.iniciarCarga = async function() {
-    const fDesdeStr = document.getElementById('fechaDesde').value;
-    const fHastaStr = document.getElementById('fechaHasta').value;
-
-    if (!fDesdeStr || !fHastaStr) { alert("⚠️ Seleccione ambas fechas."); return; }
-    if (new Date(fDesdeStr) > new Date(fHastaStr)) { alert("⚠️ La fecha de inicio no puede ser mayor a la final."); return; }
-
-    const overlay = document.getElementById('overlayCarga');
-    document.getElementById('mainContent').style.display = 'none';
-    overlay.style.display = 'flex';
-    overlay.innerHTML = `
-      <div class="welcome-text" style="border-color: var(--accent); box-shadow: 0 0 20px rgba(56,189,248,0.15);">
-        <div style="font-size:35px; margin-bottom:10px; animation: pulse-glow 1.5s infinite;">⏳</div>
-        <h3 style="color:var(--accent); margin-bottom:5px; font-family:'Syne', sans-serif;">PROCESANDO AUDITORÍA</h3>
-        <p style="color:var(--dim); font-size:12px;">Desencriptando historial de la base de datos...</p>
-      </div>
-    `;
-
-    try {
-      const url = `${SCRIPT_URL}?action=gettreeview&k=${token}&start=${fDesdeStr}&end=${fHastaStr}`;
-      const response = await fetch(url);
-      const json = await response.json();
-
-      if (json.status === 'success') {
-        renderizarEstructuraAgrupada(json.data);
-        overlay.style.display = 'none';
-        document.getElementById('mainContent').style.display = 'block';
-      } else {
-        overlay.innerHTML = `<div class="welcome-text" style="border-color: var(--neg);">❌ Error: ${json.message}</div>`;
-      }
-    } catch (e) {
-      overlay.innerHTML = `<div class="welcome-text" style="border-color: var(--neg);">🔌 Error de Red: ${e.message}</div>`;
-    }
-  }
-
-  function agruparDatos(turnosCrudos) {
-      const agrupado = {};
-      turnosCrudos.forEach(t => {
-          const fecha = t.fecha || 'Sin Fecha';
-          if (!agrupado[fecha]) agrupado[fecha] = {};
-          
-          const idTurn = t.idTurno || 'SIN TURNO';
-          if (!agrupado[fecha][idTurn]) agrupado[fecha][idTurn] = { dataTurno: t, usuarios: {} };
-          
-          if (t.viajes && t.viajes.length > 0) {
-              t.viajes.forEach(v => {
-                  const chofer = (v.chofer || 'SIN CHOFER').toUpperCase();
-                  if (!agrupado[fecha][idTurn].usuarios[chofer]) agrupado[fecha][idTurn].usuarios[chofer] = [];
-                  agrupado[fecha][idTurn].usuarios[chofer].push(v);
-              });
-          }
+    const turnos = new Map();
+    [...tSnap.docs, ...tAbSnap.docs].forEach(x => {
+      if (turnos.has(x.id)) return;
+      const t = x.data();
+      turnos.set(x.id, {
+        ...t, id: x.id,
+        ap: num(t.timestampAperturaMs),
+        ce: t.timestampCierreMs ? num(t.timestampCierreMs) : Infinity,
+        open: t.estado === 'ABIERTO',
+        ini: t.ini || null,
+        fin: t.fin || null
       });
-      return agrupado;
-  }
+    });
+    const turnoEnMs = ms => {
+      let r = null;
+      turnos.forEach(t => { if (ms >= t.ap - 60000 && ms <= t.ce && (!r || t.ap > r.ap)) r = t; });
+      return r;
+    };
 
-  function renderizarEstructuraAgrupada(turnosCrudos) {
-    const main = document.getElementById('mainContent');
-    main.innerHTML = ''; 
+    const trips = cSnap.docs.map(x => {
+      const r = x.data();
+      const open = ['EN_RUTA', 'COMPRA_EN_RUTA'].includes(r.estado);
+      const hasLl = SIZES.some(k => r[`lL${k}`] !== undefined || r[`lV${k}`] !== undefined);
+      const llegMs = num(r.timestampLlegadaMs || r.timestampCierreMs) || (r.fechaLlegada ? parseFH(r.fechaLlegada, r.horaLlegada) : 0) || null;
+      const sL = {}, sV = {}, lL = {}, lV = {};
+      SIZES.forEach(k => {
+        sL[k] = num(r[`sL${k}`]); sV[k] = num(r[`sV${k}`]);
+        lL[k] = num(r[`lL${k}`]); lV[k] = num(r[`lV${k}`]);
+      });
+      return {
+        id: x.id,
+        idViaje: r.idViaje || x.id,
+        idTurno: r.idTurno || null,
+        chofer: normU(r.chofer),
+        choferNombre: r.chofer || '',
+        estado: r.estado || '',
+        tipo: r.tipoViaje || 'REPARTO',
+        ms: num(r.timestampMs),
+        llegMs,
+        open,
+        usaExp: open || !hasLl,
+        sL, sV, lL, lV,
+        ventas: [],
+        turnoId: null
+      };
+    });
 
-    if (!turnosCrudos || turnosCrudos.length === 0) {
-      main.innerHTML = `
-        <div style="text-align:center; padding:50px; background:var(--surface); border:1px dashed var(--border); border-radius:6px;">
-            <div style="font-size:35px; margin-bottom:10px; filter:grayscale(1); opacity:0.4;">📂</div>
-            <h3 style="color:var(--text); font-family:'Syne', sans-serif;">SIN REGISTROS</h3>
-            <p style="color:var(--dim);">No se encontró actividad en el rango seleccionado.</p>
-        </div>`;
-      return;
+    const movsRaw = [];
+    for (let i = 0; i < dias.length; i += 30) {
+      const snap = await getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', dias.slice(i, i + 30))));
+      snap.forEach(x => movsRaw.push({ id: x.id, r: x.data() }));
     }
 
-    const datosJerarquicos = agruparDatos(turnosCrudos);
-    let htmlFull = '';
-    let diaIdx = 0;
+    const ventas = movsRaw.map(({ id, r }) => {
+      const L = {}, V = {};
+      SIZES.forEach(k => {
+        L[k] = num(r[`ALL${k}`]);
+        V[k] = num(r[`AV${k}`]) + (r.esPagoDeuda ? num(r[`dev${k}`]) : 0);
+      });
 
-    for (const [fecha, turnosDelDia] of Object.entries(datosJerarquicos)) {
-        const diaId = `d_${diaIdx}`;
-        htmlFull += `
-        <div class="dia-block">
-            <div class="dia-header" onclick="window.toggleSection('${diaId}')">
-                <span class="chevron open" id="chev-${diaId}">▶</span> 📅 ${fecha}
-            </div>
-            <div class="collapsible" id="${diaId}">
-                <div>
-        `;
+      const tipoNorm = String(r.TIPO || '').toUpperCase();
+      const esGastoDoc = tipoNorm.includes('GAST') || tipoNorm.includes('EGRESO');
+      const gastoDeclarado = Math.abs(num(r.GASTO_TOTAL));
+      const totalBruto = num(r.TOTAL);
+      const efeBruto = num(r['E$']);
+      const traBruto = num(r['T$']);
 
-        let turnoIdx = 0;
-        for (const [idTurno, turnoObj] of Object.entries(turnosDelDia)) {
-            const turno = turnoObj.dataTurno;
-            const tId = `t_${diaIdx}_${turnoIdx}`;
-            
-            const sIn = turno.stockInicial || {};
-            const sFi = turno.stockFinal || {};
-            const caja = turno.resumenCaja || { TOTAL:0, EFECTIVO:0, TRANSF:0 }; 
-            
-            const esAuto = String(turno.estado).includes('AUTO') || String(turno.estado).includes('SISTEMA');
-            const estadoClase = esAuto ? 'badge-alerta pulse-auto' : 'badge-ok';
+      // En VMGAS2 el monto del gasto vive en GASTO_TOTAL. Los registros viejos
+      // pueden traerlo en TOTAL (en negativo), por eso no se resta dos veces.
+      const gasto = esGastoDoc
+        ? (gastoDeclarado > 0 ? gastoDeclarado : Math.abs(totalBruto))
+        : gastoDeclarado;
 
-            let apVals = (turno.apertura || "N/A|N/A").split('|');
-            let ciVals = (turno.cierre || "N/A|N/A").split('|');
-            let txtApTime = apVals[0] === 'undef' ? '--:--' : apVals[0];
-            let txtApUser = (apVals[1] === 'undefined' || !apVals[1]) ? 'sys' : apVals[1];
-            let txtCiTime = ciVals[0] === 'undef' ? '--:--' : ciVals[0];
-            let txtCiUser = (ciVals[1] === 'undefined' || !ciVals[1]) ? 'bot' : ciVals[1];
+      // El gasto se descuenta del efectivo y del total neto de la operación.
+      // Si el registro viejo ya trae un negativo en TOTAL/E$ y además tiene
+      // GASTO_TOTAL explícito, se prioriza el monto declarado para no duplicar.
+      const totalNeto = gasto > 0
+        ? (totalBruto < 0 ? (gastoDeclarado > 0 ? -gasto : totalBruto) : totalBruto - gasto)
+        : totalBruto;
+      const efeNeto = gasto > 0
+        ? (efeBruto < 0 ? (gastoDeclarado > 0 ? -gasto : efeBruto) : efeBruto - gasto)
+        : efeBruto;
 
-            htmlFull += `
-            <div class="turno-block">
-              <div class="turno-head" onclick="window.toggleSection('${tId}')">
-                <div class="turno-head-inner">
-                  <div class="turno-id">
-                    <span class="chevron" id="chev-${tId}">▶</span>
-                    <span>TURNO: <b>${idTurno}</b></span>
-                    <span class="badge ${estadoClase}" style="margin-left:8px;">${turno.estado || 'OK'}</span>
-                  </div>
-                  <div class="turno-stats">
-                    <span>Apertura: <b style="color:var(--text)">${txtApTime}</b> <span style="color:var(--dim)">(${txtApUser})</span></span>
-                    <span style="margin: 0 4px; color:var(--border2)">|</span>
-                    <span>Cierre: <b style="color:var(--text)">${txtCiTime}</b> <span style="color:var(--dim)">(${txtCiUser})</span></span>
-                  </div>
-                </div>
-              </div>
-              <div class="collapsible collapsed" id="${tId}">
-                <div><div class="section-inner">
-            `;
+      return {
+        id, raw: r,
+        ms: parseFH(r.FECHA, r.HORA),
+        fecha: r.FECHA || '',
+        hora: String(r.HORA || ''),
+        usuario: r.USUARIO || '',
+        chofer: mapU[normU(r.USUARIO)] || normU(r.USUARIO),
+        tipo: r.TIPO || '',
+        cliente: r.C || r.clienteNombre || '',
+        total: totalBruto,
+        totalNeto,
+        efe: efeBruto,
+        efeNeto,
+        tra: traBruto,
+        gasto,
+        esGasto: esGastoDoc,
+        tieneGasto: gasto > 0,
+        L, V,
+        idViaje: r.idViaje || r.ID_VIAJE || null,
+        idTurno: r.idTurno || r.ID_TURNO || null,
+        viajeId: null,
+        turnoId: null
+      };
+    }).filter(v => v.ms >= ini && v.ms <= fin);
 
-            htmlFull += `
-              <div class="st-line">
-                <div class="st-grupo">
-                  <span class="st-lbl pos">APERTURA</span>
-                  <div class="m-chip"><span title="10K">10:</span> <b class="l">${sIn.L10||sIn["10K"]||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${sIn.V10||0}</b></div>
-                  <div class="m-chip"><span title="15K">15:</span> <b class="l">${sIn.L15||sIn["15K"]||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${sIn.V15||0}</b></div>
-                  <div class="m-chip"><span title="45K">45:</span> <b class="l">${sIn.L45||sIn["45K"]||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${sIn.V45||0}</b></div>
-                  <div class="v-sep"></div>
-                  <span class="st-lbl warn">CIERRE</span>
-                  <div class="m-chip"><span title="10K">10:</span> <b class="l">${sFi.L10||sFi["10K"]||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${sFi.V10||0}</b></div>
-                  <div class="m-chip"><span title="15K">15:</span> <b class="l">${sFi.L15||sFi["15K"]||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${sFi.V15||0}</b></div>
-                  <div class="m-chip"><span title="45K">45:</span> <b class="l">${sFi.L45||sFi["45K"]||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${sFi.V45||0}</b></div>
-                </div>
-              </div>
-              <div class="st-line" style="margin-top:2px; border-color:var(--pos); background:rgba(52,211,153,0.05);">
-                <div class="st-grupo">
-                  <span class="st-lbl pos" style="width:auto; margin-right:8px;">💰 CAJA TURNO</span>
-                  <div class="m-chip" style="background:transparent; border:none; padding:0;"><span>EFECTIVO:</span> <b style="color:var(--pos); font-size:12px;">$${Number(caja.EFECTIVO||0).toLocaleString('es-AR')}</b></div>
-                  <span style="color:var(--border2); margin:0 6px;">+</span>
-                  <div class="m-chip" style="background:transparent; border:none; padding:0;"><span>TRANSF:</span> <b style="color:var(--accent); font-size:12px;">$${Number(caja.TRANSF||0).toLocaleString('es-AR')}</b></div>
-                  <div class="v-sep"></div>
-                  <div class="m-chip" style="background:var(--pos); color:#000; border-color:var(--pos); box-shadow: 0 0 10px rgba(52,211,153,0.3);">
-                    <span style="color:#000; font-weight:800;">RECAUDACIÓN:</span> 
-                    <b style="color:#000; font-weight:900; font-size:12px;">$${Number(caja.TOTAL||0).toLocaleString('es-AR')}</b>
-                  </div>
-                </div>
-              </div>
-            `;
+    // Ventas -> viaje: si el movimiento trae idViaje explícito, se respeta tal cual
+    // (si no existe el viaje en el rango queda "sin camión", SIN deducir por chofer/ventana);
+    // sin id, se asocia por chofer y ventana horaria.
+    ventas.forEach(v => {
+      let t = null;
+      if (v.idViaje) {
+        t = trips.find(x => x.idViaje === v.idViaje) || null;
+      } else {
+        trips.forEach(x => {
+          if (x.chofer !== v.chofer) return;
+          const lim = x.llegMs ? x.llegMs + 60000 : (x.open ? Infinity : x.ms + 12 * 3600000);
+          if (v.ms >= x.ms - 60000 && v.ms <= lim && (!t || x.ms > t.ms)) t = x;
+        });
+      }
+      if (t) { v.viajeId = t.idViaje; t.ventas.push(v); }
+    });
 
-            let usrIdx = 0;
-            for (const [choferStr, viajesDelChofer] of Object.entries(turnoObj.usuarios)) {
-                const uId = `u_${diaIdx}_${turnoIdx}_${usrIdx}`;
-                
-                let opsTotalesChofer = 0;
-                let guitaTotalChofer = 0;
-                viajesDelChofer.forEach(v => {
-                    opsTotalesChofer += (v.totales?.ops || 0);
-                    guitaTotalChofer += (v.totales?.total || 0);
-                });
+    // Viaje -> turno
+    trips.forEach(t => {
+      const tn = (t.idTurno && turnos.get(t.idTurno)) || turnoEnMs(t.ms);
+      t.turnoId = tn ? tn.id : null;
+    });
 
-                htmlFull += `
-                <div class="usr-block">
-                    <div class="usr-head" onclick="window.toggleSection('${uId}')">
-                        <div class="usr-title"><span class="chevron" id="chev-${uId}">▶</span> 👤 CHOFER: ${choferStr}</div>
-                        <div class="usr-meta">
-                            <span>Viajes: <b style="color:var(--text)">${viajesDelChofer.length}</b></span>
-                            <span>Ops Totales: <b style="color:var(--text)">${opsTotalesChofer}</b></span>
-                            <span style="color:var(--usr)">Recaudación: <b style="font-size:12px; color:var(--text)">$${guitaTotalChofer.toLocaleString('es-AR')}</b></span>
-                        </div>
-                    </div>
-                    <div class="collapsible collapsed" id="${uId}">
-                        <div><div style="padding: 6px;">
-                `;
+    // Venta -> turno: idTurno explícito tiene prioridad (sin fallback por hora)
+    ventas.forEach(v => {
+      if (v.viajeId) {
+        const tr = trips.find(x => x.idViaje === v.viajeId);
+        v.turnoId = tr ? tr.turnoId : null;
+        return;
+      }
+      if (v.idTurno) {
+        const tn = turnos.get(v.idTurno);
+        v.turnoId = tn ? tn.id : null;
+        return;
+      }
+      const tn = turnoEnMs(v.ms);
+      v.turnoId = tn ? tn.id : null;
+    });
 
-                let vIdx = 0;
-                viajesDelChofer.forEach(viaje => {
-                    const vId = `v_${diaIdx}_${turnoIdx}_${usrIdx}_${vIdx}`;
-                    const totales = viaje.totales || { ops: 0, total: 0 };
-                    const esCompra = String(viaje.tipo).toUpperCase() === 'COMPRA';
-                    
-                    let iconViaje = esCompra ? '🛒' : '🚚';
-                    let titleViaje = `${iconViaje} ${viaje.tipo || 'VIAJE'}: ${viaje.idViaje || "SIN ID"}`;
-                    if (esCompra && viaje.remito) titleViaje += ` <span style="font-size:9px; background:rgba(255,255,255,0.05); padding:3px 6px; border-radius:3px; margin-left:5px; color:var(--text)">RTO: ${viaje.remito}</span>`;
+    // Lo que tiene que haber en cada viaje
+    trips.forEach(t => {
+      const sumL = {}, sumV = {};
+      SIZES.forEach(k => { sumL[k] = 0; sumV[k] = 0; });
+      t.ventas.forEach(v => SIZES.forEach(k => { sumL[k] += v.L[k]; sumV[k] += v.V[k]; }));
+      t.exp = { L: {}, V: {} };
+      SIZES.forEach(k => {
+        t.exp.L[k] = t.usaExp ? t.sL[k] - sumL[k] : t.lL[k];
+        t.exp.V[k] = t.usaExp ? t.sV[k] + sumV[k] : t.lV[k];
+      });
+    });
 
-                    let sTime = String(viaje.salida).includes('undef') ? '--:--' : (viaje.salida || '-');
-                    let lTime = String(viaje.llegada).includes('undef') ? '--:--' : (viaje.llegada || '-');
+    // Grupos por turno
+    const grupos = new Map();
+    const grupo = id => {
+      const k = id || '__sin';
+      if (!grupos.has(k)) grupos.set(k, { key: k, turno: id ? turnos.get(id) : null, viajes: [], sueltas: [], stock: null });
+      return grupos.get(k);
+    };
+    turnos.forEach(t => { if (t.ap <= fin && (t.open || t.ce >= ini)) grupo(t.id); });
+    trips.forEach(t => grupo(t.turnoId).viajes.push(t));
+    ventas.forEach(v => { if (!v.viajeId) grupo(v.turnoId).sueltas.push(v); });
 
-                    htmlFull += `
-                    <div class="viaje-block" style="${esCompra ? 'border-left-color: var(--pos); background: rgba(52,211,153,0.05);' : ''}">
-                        <div class="viaje-head" onclick="window.toggleSection('${vId}')">
-                          <div class="viaje-title"><span class="chevron" id="chev-${vId}">▶</span> ${titleViaje}</div>
-                          <div class="viaje-meta">
-                            <span>S: <b style="color:var(--text)">${sTime}</b> / L: <b style="color:var(--text)">${lTime}</b></span>
-                            <span style="margin: 0 6px; color:var(--border2)">|</span>
-                            <span style="color:var(--dim);"><b style="color:var(--text); font-size:11px;">${totales.ops}</b> ops</span>
-                            <span style="margin-left:8px; color:var(--dim)">TOT: <b style="color:var(--pos); font-size:12px;">$${Number(totales.total).toLocaleString('es-AR')}</b></span>
-                          </div>
-                        </div>
-                        <div class="collapsible collapsed" id="${vId}">
-                          <div><div class="viaje-inner">
-                    `;
+    // Stock teórico por turno (misma lógica que controlstock)
+    grupos.forEach(g => {
+      const t = g.turno;
+      if (!t) return;
+      const tot = { L: {}, V: {} }, calle = { L: {}, V: {} };
+      SIZES.forEach(k => {
+        tot.L[k] = num(t.ini?.[`l${k}`]); tot.V[k] = num(t.ini?.[`v${k}`]);
+        calle.L[k] = 0; calle.V[k] = 0;
+      });
+      g.viajes.forEach(x => SIZES.forEach(k => {
+        tot.L[k] += x.exp.L[k] - x.sL[k];
+        tot.V[k] += x.exp.V[k] - x.sV[k];
+        if (x.open) { calle.L[k] += x.exp.L[k]; calle.V[k] += x.exp.V[k]; }
+      }));
+      g.sueltas.forEach(v => SIZES.forEach(k => { tot.L[k] -= v.L[k]; tot.V[k] += v.V[k]; }));
+      const plat = { L: {}, V: {} };
+      SIZES.forEach(k => { plat.L[k] = tot.L[k] - calle.L[k]; plat.V[k] = tot.V[k] - calle.V[k]; });
+      g.stock = { tot, calle, plat };
+    });
 
-                    if (viaje.envases) {
-                        const eS = viaje.envases.salida || {};
-                        const eL = viaje.envases.llegada || {};
-                        htmlFull += `
-                          <div class="st-line" style="background: rgba(0,0,0,0.2); border-color: transparent; margin-bottom: 6px; padding: 4px 10px;">
-                            <div class="st-grupo">
-                              <span class="st-lbl pos">SALIDA</span>
-                              <div class="m-chip"><span title="10K">10:</span> <b class="l">${eS.L10||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${eS.V10||0}</b></div>
-                              <div class="m-chip"><span title="15K">15:</span> <b class="l">${eS.L15||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${eS.V15||0}</b></div>
-                              <div class="m-chip"><span title="45K">45:</span> <b class="l">${eS.L45||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${eS.V45||0}</b></div>
-                              <div class="v-sep"></div>
-                              <span class="st-lbl warn">LLEGADA</span>
-                              <div class="m-chip"><span title="10K">10:</span> <b class="l">${eL.L10||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${eL.V10||0}</b></div>
-                              <div class="m-chip"><span title="15K">15:</span> <b class="l">${eL.L15||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${eL.V15||0}</b></div>
-                              <div class="m-chip"><span title="45K">45:</span> <b class="l">${eL.L45||0}</b><span style="color:var(--border2);margin:0 2px;">|</span><b class="v">${eL.V45||0}</b></div>
-                            </div>
-                          </div>`;
-                    }
+    // Días: turnos agrupados por fecha de apertura; "sin turno" al final
+    const porDia = new Map();
+    [...grupos.values()].forEach(g => {
+      const k = g.turno ? diaLabel(g.turno.ap) : '__sin';
+      if (!porDia.has(k)) porDia.set(k, { key: k, label: g.turno ? k : 'SIN TURNO', ms: g.turno ? g.turno.ap : 0, grupos: [] });
+      porDia.get(k).grupos.push(g);
+    });
+    const diasOrdenados = [...porDia.values()].sort((a, b) => {
+      if (a.key === '__sin') return 1;
+      if (b.key === '__sin') return -1;
+      return b.ms - a.ms;
+    });
+    diasOrdenados.forEach(d => d.grupos.sort((a, b) => {
+      if (!a.turno) return 1;
+      if (!b.turno) return -1;
+      return a.turno.ap - b.turno.ap;
+    }));
 
-                    htmlFull += `<div class="bd1-section">`;
-                    if (viaje.operaciones && viaje.operaciones.length > 0) {
-                        viaje.operaciones.forEach(op => {
-                            const strTipo = String(op.tipo).toUpperCase();
-                            let tagColor = "bg-venta";
-                            
-                            if(strTipo.includes('CONSIG')) tagColor = "bg-consig";
-                            else if(strTipo.includes('COMODATO')) tagColor = "bg-comodato";
-                            else if(strTipo.includes('CAUCION')) tagColor = "bg-caucion";
-                            else if(strTipo.includes('FLOT')) tagColor = "bg-flot";
-                            else if(strTipo.includes('GAST')) tagColor = "bg-alerta";
-                            else if(strTipo.includes('COMPRA')) tagColor = "bg-pos";
+    S.dias = diasOrdenados;
+    S.ventas = ventas;
+    S.byId = new Map(ventas.map(v => [v.id, v]));
+    S.sel.clear();
+    cargarFiltros();
+    renderAll();
+  } catch (e) {
+    console.error(e);
+    toast('Error al cargar: ' + (e.code || e.message));
+  } finally {
+    loader(false);
+  }
+}
 
-                            const coords = op.coordenadas || op.gps || '';
-                            const gpsClick = coords ? `onclick="window.abrirMapa('${coords}')" style="cursor:pointer; animation: pulse-glow 2s infinite;" title="Ver en Mapa"` : `style="opacity:0.2; cursor:not-allowed;" title="Sin GPS"`;
+function refrescarSiCorresponde() {
+  if (!sesionLista || autoRefreshBusy) return;
+  if (document.visibilityState !== 'visible') return;
+  if (S.pend.size > 0 || S.editMode || S.sel.size > 0) return;
+  const ficha = $('fichaModal');
+  if (ficha && ficha.classList.contains('show')) return;
+  const ahora = Date.now();
+  if (ahora - lastAutoRefresh < 15000) return;
+  lastAutoRefresh = ahora;
+  autoRefreshBusy = true;
+  cargar()
+    .catch(e => console.error('Auto actualización:', e))
+    .finally(() => { autoRefreshBusy = false; });
+}
 
-                            htmlFull += `
-                              <div class="op-tira">
-                                <div class="op-time">${op.hora || '-'}</div>
-                                <div class="op-gps" ${gpsClick}>📍</div>
-                                <div class="op-cli">
-                                  <span class="op-cli-nombre" title="${op.cliente || '-'}">${op.cliente || '-'}</span>
-                                </div>
-                                <div class="op-cli-tipo">-</div>
-                                <div class="op-tag ${tagColor}">${op.tipo || '-'}</div>
-                                <div class="op-env"><span>10K</span><b>${op.env10 || 0}</b></div>
-                                <div class="op-env"><span>15K</span><b>${op.env15 || 0}</b></div>
-                                <div class="op-env"><span>45K</span><b>${op.env45 || 0}</b></div>
-                                <div class="op-mon"><span class="lbl">T:</span><b class="tot">$${(Number(op.efectivo || 0) + Number(op.transf || 0)).toLocaleString('es-AR')}</b></div>
-                                <div class="op-mon"><span class="lbl">E:</span><b>$${Number(op.efectivo || 0).toLocaleString('es-AR')}</b></div>
-                                <div class="op-mon"><span class="lbl">X:</span><b>$${Number(op.transf || 0).toLocaleString('es-AR')}</b></div>
-                                <div class="op-deuda"></div>
-                              </div>
-                            `;
-                        });
-                    } else {
-                        htmlFull += `<div style="padding:15px; color:var(--dim); text-align:center;">Sin operaciones en BD1.</div>`;
-                    }
-                    htmlFull += `</div></div></div></div></div>`; 
-                    vIdx++;
-                });
+// ---------- Filtros ----------
+function fOk(v) {
+  const f = S.f;
+  if (f.tipo && v.tipo !== f.tipo) return false;
+  if (f.usr && v.chofer !== f.usr) return false;
+  if (f.q && !`${v.cliente} ${v.usuario} ${v.id}`.toLowerCase().includes(f.q.toLowerCase())) return false;
+  return true;
+}
+const filtrosActivos = () => !!(S.f.q || S.f.tipo || S.f.usr);
 
-                htmlFull += `</div></div></div></div>`; 
-                usrIdx++;
-            }
+function cargarFiltros() {
+  const tipos = [...new Set(S.ventas.map(v => v.tipo).filter(Boolean))].sort();
+  const usr = new Map();
+  S.ventas.forEach(v => { if (v.chofer && !usr.has(v.chofer)) usr.set(v.chofer, v.usuario); });
+  const selT = $('fTipo'), selU = $('fUsr');
+  const prevT = S.f.tipo, prevU = S.f.usr;
+  selT.innerHTML = '<option value="">Todos los tipos</option>' + tipos.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  selU.innerHTML = '<option value="">Todos los choferes/usuarios</option>' + [...usr].map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('');
+  selT.value = tipos.includes(prevT) ? prevT : '';
+  selU.value = usr.has(prevU) ? prevU : '';
+  S.f.tipo = selT.value; S.f.usr = selU.value;
+}
 
-            if (turno.alarmas && turno.alarmas.length > 0) {
-                htmlFull += `
-                <div class="viaje-block" style="border-left-color: var(--neg); background:rgba(248,113,113,0.02); margin-left:10px;">
-                  <div class="viaje-head" onclick="window.toggleSection('a_${diaIdx}_${turnoIdx}')">
-                    <div class="viaje-title" style="color:var(--neg)"><span class="chevron" id="chev-a_${diaIdx}_${turnoIdx}">▶</span> 🔔 ALARMAS DEL TURNO <span class="badge badge-alerta" style="margin-left:6px">${turno.alarmas.length} REGISTRO(S)</span></div>
-                  </div>
-                  <div class="collapsible collapsed" id="a_${diaIdx}_${turnoIdx}">
-                    <div class="bd1-section" style="border-radius:0; border:none;">`;
-                
-                turno.alarmas.forEach(al => {
-                    htmlFull += `<div class="alerta-row"><div class="alerta-time">${al.hora || '-'}</div><div class="alerta-user">${al.usuario || 'sys'}</div><div class="alerta-desc" title="${al.descripcion || '-'}">${al.descripcion || '-'}</div></div>`;
-                });
-                htmlFull += `</div></div></div>`;
-            }
+// ---------- Componentes visuales ----------
+function qbox(label, l, v) {
+  return `<span class="qbox"><span class="muted">${label}</span> <b class="${qCls(l)}">${fq(l)}</b><span class="sep">|</span><b class="o ${qCls(v)}">${fq(v)}</b></span>`;
+}
+const estadoPill = open => open ? '<span class="pill p-live">● EN VIVO</span>' : '<span class="pill p-closed">CERRADO</span>';
 
-            htmlFull += `</div></div></div></div>`; 
-            turnoIdx++;
+function stripLV(titulo, cls, o) {
+  return `<span class="lbl ${cls}">${titulo}</span>` + SIZES.map(k => qbox(k, o.L[k], o.V[k])).join('');
+}
+
+function ventaHtml(v) {
+  const llenos = SIZES.filter(k => v.L[k] || v.V[k]).map(k => `<span class="pill p-tag">${k}kg ${fq(v.L[k])}L/${fq(v.V[k])}V</span>`).join('');
+  const pagos = [v.efe ? `Efe <b>${fm(v.efe)}</b>` : '', v.tra ? `Transf <b>${fm(v.tra)}</b>` : ''].filter(Boolean).join(' · ');
+  const gastoTag = v.tieneGasto ? `<span class="gasto-tag">GASTO ${fm(-v.gasto)}</span>` : '';
+  const estadoGasto = String(v.raw.ARQUEO_GASTO_ESTADO || '').trim().toUpperCase();
+  const pendienteGasto = v.esGasto && !v.raw.ARQUEO_ID;
+  const badgeEstado = pendienteGasto
+    ? '<span class="gasto-pend">PENDIENTE ARQUEO</span>'
+    : (v.esGasto && estadoGasto ? `<span class="gasto-ok">${esc(estadoGasto)}</span>` : '');
+
+  const pc = v.raw.PRECIO_CAMBIO || null;
+  const pcEstado = String(pc && pc.estado || '').trim().toUpperCase();
+  const badgePrecio = pcEstado === 'PENDIENTE'
+    ? '<span class="gasto-pend">PRECIO PENDIENTE</span>'
+    : (pcEstado === 'RECHAZADO' ? '<span class="gasto-pend">PRECIO RECHAZADO</span>' : '');
+
+  return `<div class="sale ${v.tieneGasto ? 'con-gasto' : ''}" data-venta="${esc(v.id)}">
+    <span class="hora">${esc(v.hora.slice(0, 5))}</span>
+    <span class="cli">${esc(v.cliente || '—')} <span class="muted">· ${esc(v.usuario)}</span></span>
+    <span class="tot num ${v.tieneGasto ? 'gasto' : ''}">${fm(v.totalNeto)}</span>
+    <div class="det">${llenos}${gastoTag}${badgeEstado}${badgePrecio}${pagos ? `<span>${pagos}</span>` : ''}</div>
+  </div>`;
+}
+
+function totalesHtml(t) {
+  const gastoStat = t.gastos > 0
+    ? `<span class="stat" title="Descontado del efectivo"><span class="k">Gastos</span><b class="money gasto">${fm(-t.gastos)}</b></span>`
+    : '';
+  return `<span class="stat"><span class="k">Ops</span><b>${t.n}</b></span>
+    <span class="stat"><span class="k">${t.gastos > 0 ? 'Efectivo neto' : 'Efectivo'}</span><b class="money">${fm(t.efe)}</b></span>
+    <span class="stat"><span class="k">Transf.</span><b class="money blue">${fm(t.tra)}</b></span>
+    ${gastoStat}
+    <span class="stat"><span class="k">Total</span><b class="money">${fm(t.tot)}</b></span>`;
+}
+
+// Viaje: salida, llegada real o estimada, ventas del viaje
+function viajeHtml(x, vs) {
+  const t = sumar(vs);
+  const estado = x.open ? '<span class="pill p-route">EN RUTA</span>' : '<span class="pill p-done">FINALIZADO</span>';
+  const etiquetaLlegada = x.open ? 'ESTIMADO' : 'LLEGADA';
+  return `<details class="trip">
+    <summary>
+      <span>🚚 <b>${esc(x.tipo)}: ${esc(x.idViaje)}</b></span>
+      <span class="muted">S: ${hm(x.ms)} / L: ${x.open ? '--:--' : hm(x.llegMs)}</span>
+      ${estado}
+      <span class="grow"></span>
+      <span class="muted">${t.n} ops</span>
+      <span class="money num">TOT: ${fm(t.tot)}</span>
+    </summary>
+    <div class="body">
+      <div class="viaje-stock">
+        <div class="strip">${stripLV('SALIDA', 'l-ini', { L: x.sL, V: x.sV })}</div>
+        <div class="strip">${stripLV(etiquetaLlegada, 'l-fin', { L: x.exp.L, V: x.exp.V })}</div>
+      </div>
+      <div class="strip" style="border:0;padding:6px 0 4px">${totalesHtml(t)}</div>
+      ${vs.map(ventaHtml).join('') || '<div class="muted" style="padding:10px">Sin ventas en este viaje</div>'}
+    </div>
+  </details>`;
+}
+
+// Chofer: agrupa sus viajes dentro del turno
+function choferHtml(nombre, viajes) {
+  const t = sumar(viajes.flatMap(o => o.vs));
+  return `<details class="purple" open>
+    <summary>👤 CHOFER: ${esc(nombre)}
+      <span class="grow"></span>
+      <span class="muted">Viajes: ${viajes.length}</span>
+      <span class="muted">Ops: ${t.n}</span>
+      <span class="money num">Recaudación: ${fm(t.tot)}</span>
+    </summary>
+    <div style="padding:4px 0 8px">
+      <div class="strip" style="border:0;padding:0 14px 6px">${totalesHtml(t)}</div>
+      ${viajes.map(o => viajeHtml(o.x, o.vs)).join('')}
+    </div>
+  </details>`;
+}
+
+// Sin camión: agrupado por usuario
+function sinCamionHtml(sueltas) {
+  const porUsr = new Map();
+  sueltas.forEach(v => {
+    if (!porUsr.has(v.usuario)) porUsr.set(v.usuario, []);
+    porUsr.get(v.usuario).push(v);
+  });
+  const t = sumar(sueltas);
+  const bloques = [...porUsr].map(([usr, vs]) => {
+    const tu = sumar(vs);
+    const gastoUsr = tu.gastos > 0 ? `<span class="money gasto num">Gasto ${fm(-tu.gastos)}</span>` : '';
+    return `<details class="trip" open>
+      <summary>🏪 <b>${esc(usr)}</b> <span class="grow"></span> <span class="muted">${tu.n} ops</span>
+        <span class="money num">Efe ${fm(tu.efe)}</span><span class="money blue num">Transf ${fm(tu.tra)}</span>${gastoUsr}<span class="money num">TOT ${fm(tu.tot)}</span>
+      </summary>
+      <div class="body">${vs.map(ventaHtml).join('')}</div>
+    </details>`;
+  }).join('');
+  const gastoTotal = t.gastos > 0 ? `<span class="money gasto num">Gastos ${fm(-t.gastos)}</span>` : '';
+  return `<details class="purple" style="border-color:var(--blue);background:transparent" open>
+    <summary style="color:var(--blue)">🏪 SIN CAMIÓN <span class="grow"></span>
+      <span class="muted">Ops: ${t.n}</span>${gastoTotal}<span class="money num">TOT: ${fm(t.tot)}</span></summary>
+    <div style="padding:4px 0 8px">${bloques}</div>
+  </details>`;
+}
+
+function turnoHtml(g, viajes, sueltas) {
+  const t = g.turno;
+  const tt = sumar([...viajes.flatMap(o => o.vs), ...sueltas]);
+
+  let cab;
+  if (t) {
+    cab = `<summary class="turnhead ${t.open ? '' : 'closed'}">
+      <span>TURNO: <b>${esc(t.id)}</b></span>
+      ${estadoPill(t.open)}
+      <span class="grow"></span>
+      <span class="muted">Apertura: ${hm(t.ap)}${t.open ? '' : ' · Cierre: ' + hm(t.ce)}</span>
+    </summary>`;
+  } else {
+    cab = `<summary class="turnhead closed" style="border-left-color:var(--orange)">
+      <span><b>SIN TURNO</b></span><span class="grow"></span><span class="muted">Viajes y ventas fuera de turno</span>
+    </summary>`;
+  }
+
+  let stock = '';
+  if (t && g.stock) {
+    const aper = { L: {}, V: {} };
+    SIZES.forEach(k => { aper.L[k] = num(t.ini?.[`l${k}`]); aper.V[k] = num(t.ini?.[`v${k}`]); });
+    let cierre = null;
+    if (!t.open && t.fin) {
+      cierre = { L: {}, V: {} };
+      SIZES.forEach(k => { cierre.L[k] = num(t.fin[`l${k}`]); cierre.V[k] = num(t.fin[`v${k}`]); });
+    }
+    stock = `<div class="stock-grid">
+      <div class="strip">${stripLV('APERTURA', 'l-ini', aper)}</div>
+      <div class="strip">${cierre ? stripLV('CIERRE', 'l-fin', cierre) : stripLV('TEÓRICO', 'l-tot', g.stock.tot)}</div>
+      <div class="strip">${stripLV('EN CALLE', 'l-tot', g.stock.calle)}</div>
+      <div class="strip">${stripLV('PLATAFORMA', 'l-ini', g.stock.plat)}</div>
+    </div>`;
+  }
+
+  const gastoCaja = tt.gastos > 0
+    ? `<span class="stat" title="Descontado del efectivo"><span class="k">Gastos</span><b class="money gasto">${fm(-tt.gastos)}</b></span>`
+    : '';
+  const caja = `<div class="strip" style="background:var(--bg)">
+      <span class="lbl" style="color:var(--dim)">CAJA TURNO</span>
+      <span class="stat"><span class="k">${tt.gastos > 0 ? 'Efectivo neto' : 'Efectivo'}</span><b class="money">${fm(tt.efe)}</b></span>
+      <span class="stat"><span class="k">Transf.</span><b class="money blue">${fm(tt.tra)}</b></span>
+      ${gastoCaja}
+      <span class="stat"><span class="k">Recaudación</span><b class="money">${fm(tt.tot)}</b></span>
+      <span class="stat"><span class="k">Ops</span><b>${tt.n}</b></span>
+    </div>`;
+
+  const porChofer = new Map();
+  viajes.forEach(o => {
+    const k = o.x.chofer;
+    if (!porChofer.has(k)) porChofer.set(k, { nombre: o.x.choferNombre || o.x.chofer, viajes: [] });
+    porChofer.get(k).viajes.push(o);
+  });
+  const choferes = [...porChofer.values()].map(c => choferHtml(c.nombre, c.viajes)).join('');
+  const sueltasHtml = sueltas.length ? sinCamionHtml(sueltas) : '';
+  const vacio = !viajes.length && !sueltas.length ? '<div class="muted" style="padding:12px">Sin movimientos</div>' : '';
+
+  return `<details class="card ${t ? 'turno' : ''}" open>${cab}${stock}${caja}
+    <div style="padding-bottom:8px">${choferes}${sueltasHtml}${vacio}</div>
+  </details>`;
+}
+
+function renderDet() {
+  const activo = filtrosActivos();
+  let html = '';
+  S.dias.forEach(d => {
+    const bloques = [];
+    d.grupos.forEach(g => {
+      const viajes = g.viajes.map(x => ({ x, vs: x.ventas.filter(fOk) })).filter(o => !activo || o.vs.length);
+      const sueltas = g.sueltas.filter(fOk);
+      if (activo && !viajes.length && !sueltas.length) return;
+      bloques.push(turnoHtml(g, viajes, sueltas));
+    });
+    if (!bloques.length) return;
+    const td = sumar(d.grupos.flatMap(g => [...g.viajes.flatMap(x => x.ventas), ...g.sueltas]).filter(fOk));
+    html += `<details class="card" open>
+      <summary class="dayhead">📅 <b>${esc(d.label)}</b>
+        <span class="grow"></span>
+        ${totalesHtml(td)}
+      </summary>
+      <div style="padding:6px 6px 10px">${bloques.join('')}</div>
+    </details>`;
+  });
+  $('vistaDet').innerHTML = html;
+}
+
+// ---------- Planilla ----------
+const valorCelda = (c, v) => { const p = S.pend.get(v.id); return p && c.k in p ? p[c.k] : c.v(v); };
+
+function celdaHtml(c, v, i) {
+  const p = S.pend.get(v.id);
+  const pendiente = !!(p && c.k in p);
+  const val = valorCelda(c, v);
+  const txt = c.t === 'm' ? fm(val) : c.t === 'n' ? fq(val) : esc(val);
+  const esGasto = v.gasto > 0;
+  const editable = !!EDIT_MAP[c.k] && !(esGasto && (c.k === 'total' || c.k === 'efe'));
+  const redGasto = esGasto && (c.k === 'total' || c.k === 'efe' || c.k === 'GASTO_TOTAL' || (c.k === 'tipo' && v.esGasto));
+  const cls = [c.t !== 'txt' ? 'r num' : '', i === 0 ? 'sticky' : '', pendiente ? 'pend' : '', editable && S.editMode ? 'editable' : '', redGasto ? 'celda-gasto' : ''].join(' ');
+  const data = editable ? ` data-edit="${c.k}" data-id="${esc(v.id)}"` : '';
+  return `<td class="${cls}"${data}>${txt}</td>`;
+}
+
+function ordenar(a, b) {
+  const c = S.sort.k === 'ms' ? null : colByKey(S.sort.k);
+  const va = c ? c.v(a) : a.ms, vb = c ? c.v(b) : b.ms;
+  if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * S.sort.dir;
+  return String(va).localeCompare(String(vb), 'es') * S.sort.dir;
+}
+
+function renderPla() {
+  const cols = visibleCols();
+  const rows = S.ventas.filter(fOk).sort(ordenar);
+  const sumas = {};
+  cols.forEach(c => { if (c.t !== 'txt') sumas[c.k] = rows.reduce((a, v) => a + (Number(valorCelda(c, v)) || 0), 0); });
+
+  const th = cols.map((c, i) => {
+    const flecha = S.sort.k === c.k || (S.sort.k === 'ms' && (c.k === 'fecha' || c.k === 'hora'))
+      ? (S.sort.dir > 0 ? ' ▲' : ' ▼') : '';
+    return `<th data-sort="${c.k}" class="${c.t !== 'txt' ? 'r' : ''} ${i === 0 ? 'sticky' : ''}">${c.l}${flecha}</th>`;
+  }).join('');
+
+  const body = rows.map(v => `<tr data-venta="${esc(v.id)}" class="${S.sel.has(v.id) ? 'sel' : ''} ${v.gasto > 0 ? 'fila-gasto' : ''}">
+    ${cols.map((c, i) => celdaHtml(c, v, i)).join('')}
+    <td><button class="ghost" data-ficha="${esc(v.id)}" title="Ver / editar">⋯</button></td>
+  </tr>`).join('');
+
+  const pie = cols.map((c, i) => {
+    if (i === 0) return `<td class="sticky">TOTAL (${rows.length})</td>`;
+    if (c.t === 'txt') return '<td></td>';
+    const extra = [sumas[c.k] < 0 ? 'neg' : '', c.k === 'GASTO_TOTAL' && sumas[c.k] > 0 ? 'celda-gasto' : ''].join(' ');
+    return `<td class="r num ${extra}">${c.t === 'm' ? fm(sumas[c.k]) : fq(sumas[c.k])}</td>`;
+  }).join('');
+
+  $('vistaPla').innerHTML = `<div class="tbl-wrap"><table>
+    <thead><tr>${th}<th></th></tr></thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr>${pie}<td></td></tr></tfoot>
+  </table></div>`;
+}
+
+// ---------- Edición en planilla ----------
+// k = columna de la planilla, f = campo en movimientos
+// Si se edita un vínculo (idViaje/idTurno) también se escribe la llave legacy ALT_VIN.
+const ALT_VIN = { idViaje: 'ID_VIAJE', idTurno: 'ID_TURNO' };
+const CAMPOS_VACIABLES = ['idViaje', 'ID_VIAJE', 'idTurno', 'ID_TURNO']; // '' borra el campo en Firestore
+const EDIT_MAP = {
+  usuario: { f: 'USUARIO', t: 'txt', l: 'USUARIO' },
+  tipo: { f: 'TIPO', t: 'txt', l: 'TIPO' },
+  fecha: { f: 'FECHA', t: 'txt', l: 'FECHA' },
+  hora: { f: 'HORA', t: 'txt', l: 'HORA' },
+  cliente: { f: 'C', t: 'txt', l: 'CLIENTE' },
+  L10: { f: 'ALL10', t: 'int', l: 'LLENOS 10' },
+  L15: { f: 'ALL15', t: 'int', l: 'LLENOS 15' },
+  L45: { f: 'ALL45', t: 'int', l: 'LLENOS 45' },
+  V10: { f: 'AV10', t: 'int', l: 'VACÍOS 10' },
+  V15: { f: 'AV15', t: 'int', l: 'VACÍOS 15' },
+  V45: { f: 'AV45', t: 'int', l: 'VACÍOS 45' },
+  total: { f: 'TOTAL', t: 'int', l: 'TOTAL' },
+  efe: { f: 'E$', t: 'int', l: 'EFECTIVO' },
+  tra: { f: 'T$', t: 'int', l: 'TRANSF.' },
+  ID_CLIENTE: { f: 'ID_CLIENTE', t: 'txt', l: 'ID CLIENTE' },
+  idTurno: { f: 'idTurno', t: 'txt', l: 'ID TURNO' },
+  idViaje: { f: 'idViaje', t: 'txt', l: 'ID VIAJE' },
+  GASTO_TOTAL: { f: 'GASTO_TOTAL', t: 'int', l: 'GASTO' },
+  COMISION_TOTAL: { f: 'COMISION_TOTAL', t: 'int', l: 'COMISIÓN' },
+  clienteZona: { f: 'clienteZona', t: 'txt', l: 'ZONA' },
+  clienteCategoria: { f: 'clienteCategoria', t: 'txt', l: 'CATEGORÍA' },
+  operacionEnvase: { f: 'operacionEnvase', t: 'txt', l: 'OPERACIÓN ENVASE' },
+  esPagoDeuda: { f: 'esPagoDeuda', t: 'bool', l: 'COBRO DEUDA' },
+  esFlotante: { f: 'esFlotante', t: 'bool', l: 'FLOTANTE' },
+  ventaDesdePlanta: { f: 'ventaDesdePlanta', t: 'bool', l: 'RETIRO EN PLANTA' },
+  garrafas: { f: 'garrafas', t: 'txt', l: 'DETALLE GARRAFAS' }
+};
+
+function setPend(id, k, raw) {
+  const meta = EDIT_MAP[k], c = colByKey(k), v = S.byId.get(id);
+  const texto = String(raw ?? '').trim();
+  if (meta.t === 'int' && !/^-?\d*$/.test(texto)) { toast('Ingrese solo números (negativos con -)'); return; }
+  if (meta.t === 'bool' && texto && !/^(S|SI|SÍ|N|NO|1|0)$/i.test(texto)) { toast('S/N o vacío'); return; }
+  const nuevo = meta.t === 'bool' ? /^(S|SI|SÍ|1)$/i.test(texto)
+    : meta.t === 'int' ? num(texto)
+    : texto;
+  const original = valorCelda(c, v);
+  const cambio = meta.t === 'bool' ? !!original !== nuevo : nuevo !== original;
+  const p = { ...(S.pend.get(id) || {}) };
+  if (!cambio) delete p[k]; else p[k] = nuevo;
+  if (Object.keys(p).length) S.pend.set(id, p); else S.pend.delete(id);
+}
+
+function abrirEdicionCelda(td) {
+  if (td.querySelector('input')) return;
+  const id = td.dataset.id, k = td.dataset.edit;
+  const v = S.byId.get(id);
+  if (!v) return;
+  const meta = EDIT_MAP[k];
+  if (v.gasto > 0 && (k === 'total' || k === 'efe')) {
+    toast('Edite el monto del gasto en la columna GASTO o en la ficha (⋯).');
+    return;
+  }
+  const val = valorCelda(colByKey(k), v);
+  const inpVal = meta.t === 'bool' ? (String(val).trim().toUpperCase().startsWith('S') ? 'S' : 'N') : val;
+  const attrs = meta.t === 'int' ? 'inputmode="numeric" pattern="-?[0-9]*"'
+    : meta.t === 'bool' ? 'placeholder="S/N"' : '';
+  td.innerHTML = `<input class="cell-in" value="${esc(inpVal)}" ${attrs}>`;
+  const inp = td.querySelector('input');
+  inp.focus(); inp.select();
+  let cerrado = false;
+  const cerrar = guardar => {
+    if (cerrado) return;
+    cerrado = true;
+    if (guardar) setPend(id, k, inp.value);
+    renderPla();
+    renderSel();
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); cerrar(true); }
+    if (e.key === 'Escape') cerrar(false);
+  });
+  inp.addEventListener('blur', () => cerrar(true));
+}
+
+function renderPendBar() {
+  const n = [...S.pend.values()].reduce((a, p) => a + Object.keys(p).length, 0);
+  $('pendBar').classList.toggle('show', n > 0);
+  $('pendTxt').textContent = `${n} cambio(s) en ${S.pend.size} operación(es) sin guardar`;
+}
+
+function guardarPendientes() {
+  const filas = [];
+  S.pend.forEach((p, id) => {
+    const v = S.byId.get(id);
+    Object.entries(p).forEach(([k, nuevo]) => {
+      const meta = EDIT_MAP[k];
+      filas.push({
+        id, k, f: meta.f, t: meta.t, label: meta.l,
+        antes: valorCelda(colByKey(k), v),
+        despues: nuevo,
+        operacion: `${v.fecha} ${v.hora.slice(0, 5)} · ${v.cliente || '—'}`
+      });
+    });
+  });
+  if (!filas.length) return;
+  const mostrar = a => a === true ? 'SÍ' : a === false ? 'NO' : String(a ?? '');
+  const cuerpo = `<div style="max-height:40vh;overflow:auto"><table style="width:100%;font-size:12px">
+    <thead><tr><th style="text-align:left">Operación</th><th style="text-align:left">Campo</th><th style="text-align:right">Antes</th><th style="text-align:right">Después</th></tr></thead>
+    <tbody>${filas.map(r => `<tr><td>${esc(r.operacion)}</td><td>${esc(r.label)}</td><td class="r">${esc(mostrar(r.antes))}</td><td class="r"><b>${esc(mostrar(r.despues))}</b></td></tr>`).join('')}</tbody>
+    </table></div>`;
+  pedirConfirmacion({
+    titulo: `Confirmar ${filas.length} cambio(s)`,
+    cuerpo,
+    onOk: async (motivo, pinTipo) => {
+      const valor = r => {
+        if (r.t === 'int') return num(r.despues);
+        if (r.t === 'bool') return r.despues ? true : deleteField();
+        if (r.despues === '' && (CAMPOS_VACIABLES.includes(r.f) || CAMPOS_VACIABLES.includes(ALT_VIN[r.f]))) return deleteField();
+        return r.despues;
+      };
+      const porDoc = new Map();
+      filas.forEach(r => {
+        if (!porDoc.has(r.id)) porDoc.set(r.id, {});
+        const d = porDoc.get(r.id);
+        d[r.f] = valor(r);
+        if (ALT_VIN[r.f]) d[ALT_VIN[r.f]] = valor(r);
+      });
+      const batch = writeBatch(db);
+      porDoc.forEach((datos, id) => batch.update(doc(db, 'movimientos', id), datos));
+      batch.set(doc(collection(db, 'auditoria')), {
+        tipo: 'EDITAR_PLANILLA', usuario: S.usuarioSesion, pinTipo, motivo,
+        cambios: filas.map(r => ({ movId: r.id, campo: r.f, antes: r.antes, despues: r.despues })),
+        fecha_hora: serverTimestamp()
+      });
+      await batch.commit();
+      S.pend.clear();
+    }
+  });
+}
+
+// ---------- Resumen del rango ----------
+function renderResumen() {
+  const t = sumar(S.ventas.filter(fOk));
+  const viajes = S.dias.flatMap(d => d.grupos.flatMap(g => g.viajes))
+    .filter(x => !filtrosActivos() || x.ventas.some(fOk)).length;
+  const gastoCard = t.gastos > 0
+    ? `<div class="card"><div class="muted">Gastos</div><div class="money gasto" style="font-size:18px">${fm(-t.gastos)}</div></div>`
+    : '';
+  $('resumenRango').innerHTML = `
+    <div class="card"><div class="muted">Total del rango</div><div class="money" style="font-size:18px">${fm(t.tot)}</div></div>
+    <div class="card"><div class="muted">${t.gastos > 0 ? 'Efectivo neto' : 'Efectivo'}</div><div class="money" style="font-size:18px">${fm(t.efe)}</div></div>
+    <div class="card"><div class="muted">Transferencia</div><div class="money blue" style="font-size:18px">${fm(t.tra)}</div></div>
+    ${gastoCard}
+    <div class="card"><div class="muted">Operaciones</div><div style="font-size:18px;font-weight:800">${t.n}</div></div>
+    <div class="card"><div class="muted">Viajes</div><div style="font-size:18px;font-weight:800">${viajes}</div></div>`;
+}
+
+function renderAll() {
+  const enDet = S.view === 'det';
+  renderResumen();
+  if (enDet) renderDet(); else renderPla();
+  $('vistaDet').style.display = enDet ? 'block' : 'none';
+  $('vistaPla').style.display = enDet ? 'none' : 'block';
+  $('vacio').style.display = S.ventas.length || S.dias.length ? 'none' : 'block';
+  renderSel();
+}
+
+// ---------- Selección ----------
+function toggleSel(id) {
+  if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id);
+  renderPla();
+  renderSel();
+}
+
+function renderSel() {
+  renderPendBar();
+  const vs = [...S.sel].map(id => S.byId.get(id)).filter(Boolean);
+  $('selbar').classList.toggle('show', vs.length > 0);
+  if (!vs.length) return;
+  const t = sumar(vs);
+  const gastoSel = t.gastos > 0 ? ` · Gastos <b class="money gasto">${fm(-t.gastos)}</b>` : '';
+  $('selTxt').innerHTML = `<b>${t.n}</b> seleccionadas · Total <b>${fm(t.tot)}</b> · Efe ${fm(t.efe)} · Transf ${fm(t.tra)}${gastoSel}<br>
+    Llenos: ${SIZES.map(k => `${k}kg ${fq(t.L[k])}`).join(' · ')}`;
+}
+
+// ---------- Confirmación con PIN ----------
+function pedirConfirmacion({ titulo, cuerpo, motivoObligatorio = true, onOk }) {
+  S.accion = onOk;
+  $('confTitulo').textContent = titulo;
+  $('confBody').innerHTML = cuerpo;
+  $('confMotivo').value = '';
+  $('confPin').value = '';
+  $('confMotivo').style.display = motivoObligatorio ? 'block' : 'none';
+  $('confModal').classList.add('show');
+  setTimeout(() => $('confPin').focus(), 50);
+}
+const cerrarConf = () => { $('confModal').classList.remove('show'); S.accion = null; };
+
+async function verificarPin(pin) {
+  const p = String(pin ?? '').trim().toLowerCase();
+  if (!p) return null;
+  const snap = await getDoc(doc(db, 'seguridad', 'pin'));
+  if (!snap.exists()) return null;
+  const d = snap.data();
+  if (p === String(d.dinamico ?? '').trim().toLowerCase()) return 'DINAMICO';
+  if (d.maestro && p === String(d.maestro).trim().toLowerCase()) return 'MAESTRO';
+  return null;
+}
+
+// ---------- Editar / eliminar ----------
+function abrirFicha(id) {
+  const v = S.byId.get(id);
+  if (!v) return;
+  S.actual = v;
+  const campos = EDITABLE.map(c => {
+    const val = c.t === 'bool' ? (v.raw[c.k] ? 'S' : 'N') : (v.raw[c.k] ?? (c.t === 'int' ? 0 : ''));
+    const attrs = c.t === 'int' ? 'inputmode="numeric" pattern="-?[0-9]*"'
+      : c.t === 'bool' ? 'placeholder="S/N"' : '';
+    return `<label>${c.l}<input data-f="${c.k}" data-t="${c.t}" value="${esc(val)}" ${attrs}></label>`;
+  }).join('');
+  const sistema = Object.entries(v.raw)
+    .filter(([k]) => !EDITABLE.some(c => c.k === k) && k !== 'pin')
+    .map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val !== null && typeof val === 'object' ? JSON.stringify(val) : val)}</dd>`).join('');
+  const avisoGasto = v.gasto > 0
+    ? `<div class="warnbox" style="margin:0 0 10px">Este movimiento descuenta <b>${fm(v.gasto)}</b> de la caja. Para modificarlo, edite el campo <b>Gasto $</b>. En la planilla, el total y el efectivo se muestran netos.</div>`
+    : '';
+  $('fichaBody').innerHTML = `
+    <div class="row" style="margin-bottom:8px">
+      <span class="pill p-tag">${esc(v.tipo)}</span>
+      <span class="muted">N° ${esc(v.id)}</span>
+      <span class="muted">Viaje: ${esc(v.viajeId || v.idViaje || 'sin camión')} · Turno: ${esc(v.turnoId || v.idTurno || 'sin turno')}</span>
+    </div>
+    ${avisoGasto}
+    <div class="fgrid">${campos}</div>
+    <div class="warnbox" id="avisoCambios" style="display:none">Cambios sin guardar. Al guardar se pide PIN y motivo. El saldo de clientes no se recalcula.</div>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <button id="btnEliminar" style="color:var(--red);border-color:var(--red)">🗑 Eliminar operación</button>
+      <button id="btnGuardar" class="primary" disabled>Guardar cambios</button>
+    </div>
+    <details style="margin-top:12px"><summary style="padding:8px 0">Campos del sistema (solo lectura)</summary>
+      <dl style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0">${sistema}</dl></details>`;
+  $('fichaModal').classList.add('show');
+  $('fichaBody').querySelectorAll('[data-f]').forEach(inp => inp.addEventListener('input', recalcularCambios));
+  $('btnGuardar').addEventListener('click', guardarCambios);
+  $('btnEliminar').addEventListener('click', eliminarOperacion);
+}
+
+function cambiosActuales() {
+  const v = S.actual, cambios = [];
+  $('fichaBody').querySelectorAll('[data-f]').forEach(inp => {
+    const k = inp.dataset.f, t = inp.dataset.t;
+    let original, nuevo;
+    if (t === 'int') { original = num(v.raw[k]); nuevo = num(inp.value); }
+    else if (t === 'bool') { original = !!v.raw[k]; nuevo = /^(S|SI|SÍ|1)$/i.test(String(inp.value).trim()); }
+    else { original = String(v.raw[k] ?? ''); nuevo = String(inp.value).trim(); }
+    const changed = original !== nuevo;
+    inp.classList.toggle('changed', changed);
+    if (changed) cambios.push({ k, t, antes: original, despues: nuevo, label: EDITABLE.find(c => c.k === k)?.l || k });
+  });
+  return cambios;
+}
+
+function recalcularCambios() {
+  const c = cambiosActuales();
+  $('btnGuardar').disabled = c.length === 0;
+  $('avisoCambios').style.display = c.length ? 'block' : 'none';
+}
+
+function guardarCambios() {
+  const cambios = cambiosActuales();
+  if (!cambios.length) return;
+  const cuerpo = `<table style="width:100%;font-size:13px"><thead><tr><th style="text-align:left">Campo</th><th style="text-align:right">Antes</th><th style="text-align:right">Después</th></tr></thead><tbody>
+    ${cambios.map(c => `<tr><td>${esc(c.label)}</td><td class="r">${esc(c.antes)}</td><td class="r"><b>${esc(c.despues)}</b></td></tr>`).join('')}
+    </tbody></table>`;
+  const movId = S.actual.id;
+  pedirConfirmacion({
+    titulo: 'Confirmar modificación',
+    cuerpo,
+    onOk: async (motivo, pinTipo) => {
+      const datos = {};
+      cambios.forEach(c => {
+        if (c.t === 'int') { datos[c.k] = num(c.despues); return; }
+        if (c.t === 'bool') { datos[c.k] = c.despues ? true : deleteField(); return; }
+        if (c.despues === '' && (CAMPOS_VACIABLES.includes(c.k) || CAMPOS_VACIABLES.includes(ALT_VIN[c.k]))) {
+          datos[c.k] = deleteField();
+          if (ALT_VIN[c.k]) datos[ALT_VIN[c.k]] = deleteField();
+          return;
         }
-        
-        htmlFull += `</div></div></div>`; 
-        diaIdx++;
+        datos[c.k] = c.despues;
+        if (ALT_VIN[c.k]) datos[ALT_VIN[c.k]] = c.despues;
+      });
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'movimientos', movId), datos);
+      batch.set(doc(collection(db, 'auditoria')), {
+        tipo: 'EDITAR', movId, usuario: S.usuarioSesion, pinTipo, motivo,
+        cambios: cambios.map(c => ({ campo: c.k, antes: c.antes, despues: c.despues })),
+        fecha_hora: serverTimestamp()
+      });
+      await batch.commit();
     }
+  });
+}
 
-    main.innerHTML = htmlFull;
+function eliminarOperacion() {
+  const v = S.actual;
+  const movId = v.id, raw = v.raw;
+  pedirConfirmacion({
+    titulo: 'Eliminar operación',
+    cuerpo: `<b>${esc(v.cliente || 'Sin cliente')}</b> · ${fm(v.totalNeto)} · ${esc(v.fecha)} ${esc(v.hora)}<br>
+      La operación pasa a la papelera y sale de los totales.`,
+    onOk: async (motivo, pinTipo) => {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'papelera_movimientos', movId), {
+        ...raw,
+        _eliminado: { por: S.usuarioSesion, motivo, fecha_hora: serverTimestamp(), pinTipo }
+      });
+      batch.delete(doc(db, 'movimientos', movId));
+      batch.set(doc(collection(db, 'auditoria')), {
+        tipo: 'ELIMINAR', movId, usuario: S.usuarioSesion, pinTipo, motivo,
+        antes: raw, fecha_hora: serverTimestamp()
+      });
+      await batch.commit();
+    }
+  });
+}
+
+$('confOk').addEventListener('click', async () => {
+  const motivo = $('confMotivo').value.trim();
+  const obligatorio = $('confMotivo').style.display !== 'none';
+  if (obligatorio && motivo.length < 5) return toast('Escriba un motivo (mínimo 5 caracteres)');
+  loader(true);
+  try {
+    const tipo = await verificarPin($('confPin').value);
+    if (!tipo) { toast('PIN incorrecto'); return; }
+    const accion = S.accion;
+    cerrarConf();
+    $('fichaModal').classList.remove('show');
+    await accion(motivo, tipo);
+    toast('Cambios guardados');
+    await cargar();
+  } catch (e) {
+    console.error(e);
+    toast('Error: ' + (e.code || e.message));
+  } finally {
+    loader(false);
   }
+});
+$('confCancelar').addEventListener('click', cerrarConf);
+$('confX').addEventListener('click', cerrarConf);
+$('confModal').addEventListener('click', e => { if (e.target.id === 'confModal') cerrarConf(); });
 
-  validarSesionFirebase();
-</script>
+// ---------- Columnas / exportar / copiar ----------
+function setCols(keys) {
+  S.cols = COL_KEYS.filter(k => keys.includes(k));
+  localStorage.setItem('vm_cols_mov', JSON.stringify(S.cols));
+  renderPla();
+}
+function abrirCols() {
+  $('colsGrid').innerHTML = COLS.map(c =>
+    `<label class="ck"><input type="checkbox" value="${c.k}" ${S.cols.includes(c.k) ? 'checked' : ''}> ${c.l}</label>`).join('');
+  $('colsModal').classList.add('show');
+}
+function tabla(vs, sep) {
+  const cols = visibleCols();
+  const head = cols.map(c => c.l).join(sep);
+  const body = vs.map(v => cols.map(c => String(c.v(v) ?? '').replace(/[\r\n\t]+/g, ' ').trim()).join(sep));
+  return [head, ...body].join('\n');
+}
+function exportarCSV() {
+  const rows = S.ventas.filter(fOk).sort(ordenar);
+  if (!rows.length) return toast('No hay ventas para exportar');
+  const blob = new Blob(['\ufeff' + tabla(rows, ';')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `movimientos_${$('fDesde').value}_${$('fHasta').value}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function copiarSeleccion() {
+  const vs = [...S.sel].map(id => S.byId.get(id)).filter(Boolean);
+  const data = vs.length ? vs : S.ventas.filter(fOk).sort(ordenar);
+  if (!data.length) return toast('Nada para copiar');
+  navigator.clipboard?.writeText(tabla(data, '\t'))
+    .then(() => toast(`Copiado: ${data.length} filas`))
+    .catch(() => toast('No se pudo copiar'));
+}
 
-<div id="capaMantenimiento" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(3,5,8,0.98); z-index:99999; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#fff; font-family:'Syne', sans-serif;">
-  <div style="font-size:45px; margin-bottom:20px;">🛠️</div>
-  <h2 style="color:var(--accent); letter-spacing:2px;">VENTANA DE MANTENIMIENTO</h2>
-  <p style="max-width:400px; color:var(--dim); font-family:'Inter', sans-serif; margin-top:10px;">
-    Estamos procesando los cierres y auditorías del día. <br>
-    El sistema volverá a estar operativo a las <b>00:06 AM</b>.
-  </p>
-  <div style="margin-top:30px; padding:10px 20px; border:1px solid var(--border); border-radius:4px; font-size:12px; color:var(--warn); background:rgba(251,191,36,0.1);">
-    AGUARDE UN MOMENTO...
-  </div>
-</div>
+// ---------- Eventos ----------
+function setView(v) {
+  S.view = v;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  renderAll();
+}
+$('btnTheme').addEventListener('click', VM.alternarTema);
+$('btnVolver').addEventListener('click', () => location.href = `inicio.html?k=${encodeURIComponent(TOKEN)}`);
+$('btnBuscar').addEventListener('click', cargar);
+$('btnFiltros').addEventListener('click', () => $('panelFiltros').classList.toggle('open'));
+$('fQ').addEventListener('input', e => { S.f.q = e.target.value.trim(); renderAll(); });
+$('fTipo').addEventListener('change', e => { S.f.tipo = e.target.value; renderAll(); });
+$('fUsr').addEventListener('change', e => { S.f.usr = e.target.value; renderAll(); });
+$('btnLimpiarF').addEventListener('click', () => {
+  S.f = { q: '', tipo: '', usr: '' };
+  $('fQ').value = ''; $('fTipo').value = ''; $('fUsr').value = '';
+  renderAll();
+});
+$('btnDesplegar').addEventListener('click', () => document.querySelectorAll('#vistaDet details').forEach(d => d.open = true));
+$('btnContraer').addEventListener('click', () => document.querySelectorAll('#vistaDet details').forEach(d => d.open = false));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('btnCols').addEventListener('click', abrirCols);
+$('btnCerrarCols').addEventListener('click', () => $('colsModal').classList.remove('show'));
+$('btnColsBasicas').addEventListener('click', () => { setCols(COLS.filter(c => c.def).map(c => c.k)); abrirCols(); });
+$('btnColsTodas').addEventListener('click', () => { setCols(COL_KEYS); abrirCols(); });
+$('colsGrid').addEventListener('change', () => setCols([...$('colsGrid').querySelectorAll('input:checked')].map(i => i.value)));
+$('btnCsv').addEventListener('click', exportarCSV);
+$('btnEditar').addEventListener('click', () => {
+  S.editMode = !S.editMode;
+  if (S.editMode) { S.sel.clear(); setView('pla'); }
+  $('btnEditar').classList.toggle('on', S.editMode);
+  $('editHint').style.display = S.editMode ? 'inline' : 'none';
+  renderPla();
+  renderSel();
+});
+$('pendGuardar').addEventListener('click', guardarPendientes);
+$('pendDescartar').addEventListener('click', () => { S.pend.clear(); renderPla(); renderSel(); });
+$('btnCerrarFicha').addEventListener('click', () => $('fichaModal').classList.remove('show'));
+$('fichaModal').addEventListener('click', e => { if (e.target.id === 'fichaModal') $('fichaModal').classList.remove('show'); });
+$('colsModal').addEventListener('click', e => { if (e.target.id === 'colsModal') $('colsModal').classList.remove('show'); });
+$('btnCopiar').addEventListener('click', copiarSeleccion);
+$('btnLimpiarSel').addEventListener('click', () => { S.sel.clear(); renderPla(); renderSel(); });
 
-<script>
-  function controlPatovica() {
-    const ahora = new Date();
-    const hora = ahora.getHours();
-    const min = ahora.getMinutes();
-    const capa = document.getElementById('capaMantenimiento');
+document.addEventListener('click', e => {
+  const ficha = e.target.closest('[data-ficha]');
+  if (ficha) { e.stopPropagation(); abrirFicha(ficha.dataset.ficha); return; }
+  const th = e.target.closest('th[data-sort]');
+  if (th) {
+    const k = th.dataset.sort === 'fecha' || th.dataset.sort === 'hora' ? 'ms' : th.dataset.sort;
+    S.sort = { k, dir: S.sort.k === k ? -S.sort.dir : 1 };
+    renderPla();
+    return;
+  }
+  const celdaEd = e.target.closest('td[data-edit]');
+  if (celdaEd && S.editMode && !celdaEd.querySelector('input')) { abrirEdicionCelda(celdaEd); return; }
+  const fila = e.target.closest('tr[data-venta]');
+  if (fila && S.view === 'pla' && !S.editMode) { toggleSel(fila.dataset.venta); return; }
+  const venta = e.target.closest('.sale[data-venta]');
+  if (venta) abrirFicha(venta.dataset.venta);
+});
 
-    const estaEnBloqueo = (hora === 23 && min >= 45) || (hora === 0 && min <= 5);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refrescarSiCorresponde();
+});
+window.addEventListener('focus', refrescarSiCorresponde);
 
-    if (estaEnBloqueo) {
-      capa.style.display = 'flex';
-      document.onkeydown = function (e) { return false; };
-    } else {
-      capa.style.display = 'none';
-      document.onkeydown = null;
+// ---------- Arranque ----------
+(async function init() {
+  const hoy = new Date();
+  $('fDesde').value = ymd(hoy);
+  $('fHasta').value = ymd(hoy);
+  const fechaEntrada = fechaParaInput(entrada.get('fecha'));
+  if (fechaEntrada) {
+    $('fDesde').value = fechaEntrada;
+    $('fHasta').value = fechaEntrada;
+  }
+  VM.aplicarTema();
+  const guardadas = JSON.parse(localStorage.getItem('vm_cols_mov') || 'null');
+  S.cols = Array.isArray(guardadas) && guardadas.length
+    ? guardadas.filter(k => COL_KEYS.includes(k))
+    : COLS.filter(c => c.def).map(c => c.k);
+  // Migración: incorporar la columna GASTO una sola vez en sesiones con columnas guardadas.
+  if (!localStorage.getItem('vm_cols_gasto_v1')) {
+    if (!S.cols.includes('GASTO_TOTAL')) {
+      const idx = S.cols.indexOf('tra');
+      if (idx >= 0) S.cols.splice(idx + 1, 0, 'GASTO_TOTAL');
+      else S.cols.push('GASTO_TOTAL');
+    }
+    localStorage.setItem('vm_cols_mov', JSON.stringify(S.cols));
+    localStorage.setItem('vm_cols_gasto_v1', '1');
+  }
+  if (await validarSesion()) {
+    await cargar();
+    sesionLista = true;
+    lastAutoRefresh = Date.now();
+    const movEntrada = String(entrada.get('mov') || '').trim();
+    if (movEntrada) {
+      S.f.q = movEntrada;
+      $('fQ').value = movEntrada;
+      renderAll();
     }
   }
-  controlPatovica();
-  setInterval(controlPatovica, 300000);
+})();
 </script>
-
 </body>
 </html>

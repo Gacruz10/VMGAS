@@ -16,7 +16,7 @@
     --input-bg: rgba(0, 0, 0, 0.4);
     --text-primary: #ffffff;
     --text-muted: rgba(255, 255, 255, 0.6);
-    --accent: #F97316; /* Naranja en lugar de amarillo para mejor contraste */
+    --accent: #F97316; 
     --success: #4CAF50;
     --error: #ff5e5e;
     --cat-bg: rgba(255, 255, 255, 0.05);
@@ -45,7 +45,7 @@
                 radial-gradient(at 100% 100%, #0d031a 0%, transparent 50%),
                 radial-gradient(at 0% 100%, #214d7a 0%, transparent 50%);
     background-color: #0d031a; background-attachment: fixed; min-height: 100vh;
-    opacity: 0; transition: opacity 0.3s ease; padding-bottom: 80px; 
+    padding-bottom: 80px; 
   }
 
   .theme-toggle {
@@ -86,7 +86,7 @@
   
   /* STICKY CATEGORY HEADER */
   .category-header { 
-    position: sticky; top: 110px; z-index: 90; /* Empuja justo abajo del buscador en mobile */
+    position: sticky; top: 110px; z-index: 90; 
     background: var(--cat-bg); padding: 12px 15px; font-weight: 800; font-size: 13px; letter-spacing: 1px; color: var(--accent); 
     display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-transform: uppercase;
     border-radius: 10px; backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.05);
@@ -104,6 +104,7 @@
     padding: 12px 15px; display: grid; grid-template-columns: 75px 1fr 100px 40px; gap: 8px; align-items: center; 
     cursor: pointer; font-size: 13px; font-weight: 600;
   }
+  @media(max-width: 500px){ .cli-summary { grid-template-columns: 60px 1fr 40px; } .cli-phone { display: none; } }
   .cli-summary:hover { background: var(--row-hover); }
   .cli-id { color: var(--text-muted); font-size: 11px; font-family: monospace;}
   .cli-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px;}
@@ -170,8 +171,19 @@
 
   .hidden { display: none !important; }
 </style>
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
+  <script>
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
+  </script>
+
 
 <script>
   if(localStorage.getItem('vm_theme') === 'light') document.body.classList.add('light-mode');
@@ -187,7 +199,7 @@
   <div class="toolbar">
     <div class="search-box">
       <span class="search-icon">🔍</span>
-      <input type="search" id="txtBuscar" class="search-input" placeholder="Buscar cliente, dirección, CUIT, zona..." oninput="window.filterData()">
+      <input type="search" id="txtBuscar" class="search-input" placeholder="Buscar cliente, dirección, CUIT, CUIL, zona..." oninput="window.filterData()">
     </div>
     <div class="toolbar-actions">
         <button class="btn btn-new" onclick="window.abrirModal()">➕ NUEVO CLIENTE</button>
@@ -238,6 +250,14 @@
             <label>CUIT / DNI</label>
             <input type="text" id="newCuit">
         </div>
+        <div class="input-group">
+            <label>CUIL</label>
+            <input type="text" id="newCuil" placeholder="20-29418675-6">
+        </div>
+        <div class="input-group">
+            <label>CUIL PAGO (cuenta bancaria)</label>
+            <input type="text" id="newCuilPago" placeholder="CUIL de quien paga">
+        </div>
     </div>
 
     <div class="prices-box">
@@ -262,7 +282,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, getDocs, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -276,20 +296,13 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-const API = "https://script.google.com/macros/s/AKfycbzi1x000HsPSQsWgz65jYWDWZI3cNQoKhoU5XCKagYcqs4en-d1YzO2sbnmzWlLIa9Vvw/exec";
-const API_KEY = "VM_Seguridad_2026";
-const TIMEOUT_SESION = 300000;
-
-let GLOBAL_ZONAS = [];
-let GLOBAL_CATEGORIAS = [];
+let GLOBAL_ZONAS = ["ZONA1", "ZONA2"];
+let GLOBAL_CATEGORIAS = ["USUARIO (PUBLICO)", "COMERCIO", "SUBDISTRIBUIDOR", "ROT. Y PAN."];
 let rows = [];
+let byId = new Map();
+let termActual = '';
 
-window.toggleTheme = function() {
-    const isLight = document.body.classList.toggle('light-mode');
-    document.getElementById('btnTheme').textContent = isLight ? '☀️' : '🌙';
-    localStorage.setItem('vm_theme', isLight ? 'light' : 'dark');
-};
-document.getElementById('btnTheme').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+window.toggleTheme = function() { VM.alternarTema(); };
 
 function showToast(msg, type = 'info') {
     const c = document.getElementById('toast-container');
@@ -307,38 +320,36 @@ function toggleLoader(show, text = 'CARGANDO...') {
 }
 
 const params = new URLSearchParams(window.location.search);
-const k = params.get('k') || params.get('token') || sessionStorage.getItem('k');
+const k = VM.tokenActual();
 
-function expulsar() { sessionStorage.clear(); window.location.replace('inicio.html'); }
-window.volver = () => window.location.replace(`inicio.html?k=${k}`);
+function expulsar() { VM.expulsar(); }
+window.volver = () => VM.irInicio(k);
 
 if (!k) expulsar();
 else {
-    sessionStorage.setItem('k', k);
     if (window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
     validarSesion();
 }
 
-let tIdle;
-function resetTimer() { clearTimeout(tIdle); tIdle = setTimeout(expulsar, TIMEOUT_SESION); }
-['click','mousemove','keydown'].forEach(ev => document.addEventListener(ev, resetTimer));
-resetTimer();
-
 async function validarSesion() {
   try {
     document.body.style.opacity = 1;
+    VM.iniciarSesion(k);
     if (!navigator.onLine) return window.iniciarCargaDatos();
     toggleLoader(true, "VERIFICANDO SESIÓN...");
-    const docRef = doc(db, "tokens", k);
-    const docSnap = await getDoc(docRef);
-    if (!docSnap.exists() || (docSnap.data().expira && Date.now() > docSnap.data().expira)) throw new Error();
-    sessionStorage.setItem('usuarioActivo', docSnap.data().usuario || 'SISTEMA');
+    const data = await VM.validarToken(k);
+    if (!data) throw new Error();
+    sessionStorage.setItem('usuarioActivo', data.usuario || 'SISTEMA');
     window.iniciarCargaDatos();
-  } catch (e) { expulsar(); }
+  } catch (e) {
+    if (!navigator.onLine) return window.iniciarCargaDatos();
+    expulsar();
+  }
 }
 
 // ---------------- UTILIDADES ----------------
 function removeAccents(str) { return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function formatDateForInput(ds) {
     if (!ds) return '';
     if(ds.includes('/')){ let p=ds.split('/'); return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`; }
@@ -353,122 +364,193 @@ function esAcuerdoVigente(ds) {
 function llenarSelectHtml(opciones, valor = "") {
     return `<option value="">-- Seleccionar --</option>` + opciones.map(op => `<option value="${op}" ${op===valor?'selected':''}>${op}</option>`).join('');
 }
+function armarBusqueda(r) {
+    return removeAccents(`${r.nombre || ''} ${r.nombre || ''} ${r.direccion || ''} ${r.cuit_dni || ''} ${r.cuil || ''} ${r.cuil_pago || ''} ${r.zona || ''} ${r.categoria || ''}`).replace(/\s+/g, ' ');
+}
+function indexar() {
+    byId = new Map(rows.map(r => [r.id, r]));
+    rows.forEach((r, idx) => { r._idx = idx; r._search = armarBusqueda(r); });
+}
 
-// ---------------- CARGA DE DATOS ----------------
+// ---------------- CARGA DE DATOS DESDE FIREBASE ----------------
+// Caché local (localStorage) primero: la pantalla se abre al instante; después
+// se refresca contra Firebase en segundo plano.
 window.iniciarCargaDatos = async function() {
-    toggleLoader(true, "CARGANDO DATOS...");
+    let cacheOk = false;
     try {
-        if (navigator.onLine) {
-            const r = await fetch(`${API}?action=getoptions&api_key=${API_KEY}`);
-            const d = await r.json();
-            GLOBAL_ZONAS = d.zonas || ["ZONA1", "ZONA2"]; 
-            GLOBAL_CATEGORIAS = d.categorias || ["USUARIO (PUBLICO)", "COMERCIO", "SUBDISTRIBUIDOR", "ROT. Y PAN."]; 
-            
-            const rCli = await fetch(`${API}?action=listclientes&api_key=${API_KEY}`);
-            const jCli = await rCli.json();
-            rows = jCli.clientes || [];
-            localStorage.setItem('vm_clientes_data', JSON.stringify(rows));
-        } else {
-            rows = JSON.parse(localStorage.getItem('vm_clientes_data') || '[]');
-            showToast('Modo sin conexión', 'info');
+        const cache = JSON.parse(localStorage.getItem('vm_clientes_data') || 'null');
+        if (Array.isArray(cache) && cache.length) {
+            rows = cache;
+            toggleLoader(true, "ARMANDO LISTA...");
+            buildUI();
+            cacheOk = true;
+            showToast('Mostrando copia guardada. Sincronizando...', 'info');
         }
+    } catch(e) {}
+
+    if (!navigator.onLine) {
+        if (!cacheOk) showToast('Modo sin conexión y sin copia local', 'error');
+        else toggleLoader(false);
+        return;
+    }
+
+    // Con caché, la lista ya está visible: la sincronización sigue en segundo plano.
+    if (cacheOk) toggleLoader(false);
+    else toggleLoader(true, "CARGANDO DATOS...");
+    try {
+        try {
+           const docConfig = await getDoc(doc(db, "configuracion", "listas"));
+           if (docConfig.exists()) {
+               GLOBAL_ZONAS = docConfig.data().zonas || GLOBAL_ZONAS;
+               GLOBAL_CATEGORIAS = docConfig.data().categorias || GLOBAL_CATEGORIAS;
+           }
+        } catch(e) {} // Fallback silencioso a las listas duras de arriba
+
+        const querySnapshot = await getDocs(collection(db, "clientes"));
+        rows = [];
+        
+        querySnapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            data.id = docSnap.id; // Guardamos la llave primaria nativa
+            
+            // CHISMOSO: Guardamos un clon limpio como texto para comparar rápido en el guardado
+            const { id, _idx, _original, _search, _isNew, ...cleanData } = data;
+            data._original = JSON.stringify(cleanData);
+            
+            rows.push(data);
+        });
+        
+        indexar();
+        localStorage.setItem('vm_clientes_data', JSON.stringify(rows));
         buildUI();
-    } catch(e) { showToast("Error cargando base.", "error"); }
+        toggleLoader(false);
+    } catch(e) { 
+        console.error(e);
+        toggleLoader(false);
+        if (!cacheOk) showToast("Error cargando base de clientes.", "error");
+        else showToast("No se pudo refrescar; se sigue usando la copia guardada.", "info");
+    }
 };
 
-// ---------------- RENDER UI (LAZY & ACORDEÓN) ----------------
+// ---------------- RENDER UI (ACORDEÓN + DETALLES LAZY) ----------------
+// Solo se maquetan las líneas resumen en el arranque. El panel de edición de
+// cada cliente se genera la primera vez que se abre, para no cristalizar miles
+// de inputs en el DOM.
 function buildUI() {
+    indexar();
+    const term = termActual;
+    const palabras = term.split(' ').filter(Boolean);
+    const coincide = palabras.length
+        ? r => palabras.every(w => r._search.includes(w))
+        : () => true;
+
     const agrupado = {};
     GLOBAL_CATEGORIAS.forEach(c => agrupado[c] = []);
     agrupado['OTRO'] = [];
 
-    rows.forEach((r, idx) => {
-        let cat = r.categoria || 'OTRO';
+    rows.forEach(r => {
+        let cat = r.categoria || r.tipo || 'OTRO'; // Tolerancia a como venga del TSV
         if(!agrupado[cat]) cat = 'OTRO';
-        r._idx = idx; 
-        agrupado[cat].push(r);
+        if (coincide(r)) agrupado[cat].push(r);
     });
 
     let html = '';
+    let visibles = 0;
     for (const cat in agrupado) {
         if(agrupado[cat].length === 0) continue;
+        visibles += agrupado[cat].length;
         
         html += `
-        <div class="category-group" id="grp-${cat.replace(/\s+/g, '')}">
+        <div class="category-group ${palabras.length ? 'open' : ''}" id="grp-${cat.replace(/\s+/g, '')}">
            <div class="category-header" onclick="this.parentElement.classList.toggle('open')">
               <span>📂 ${cat}</span>
               <span class="count" style="background:var(--accent); color:#000; padding:2px 8px; border-radius:10px;">${agrupado[cat].length}</span>
            </div>
-           <div class="category-content">`;
-        
-        agrupado[cat].forEach(r => {
-            const vig = esAcuerdoVigente(r.vencimiento);
-            const badge = vig ? '<span class="badge-acuerdo" title="Acuerdo Activo"></span>' : '';
-            const mapClass = r.coordenadas ? 'active' : 'inactive';
-            const mapLink = r.coordenadas ? `href="https://maps.google.com/?q=${r.coordenadas}" target="_blank"` : `href="javascript:void(0)"`;
-
-            html += `
-            <div class="cli-item search-target" data-search="${removeAccents((r.nombre||'')+' '+(r.direccion||'')+' '+(r.cuit_dni||'')+' '+(r.zona||''))}">
-                <div class="cli-summary" onclick="window.toggleRow(this)">
-                    <div class="cli-id">${r.id_cliente||'N/A'}</div>
-                    <div class="cli-name">${badge} ${r.nombre||''}</div>
-                    <div class="cli-phone">${r.telefono||''}</div>
-                    <a ${mapLink} class="cli-map ${mapClass}" onclick="event.stopPropagation()">📍</a>
-                </div>
-                
-                <div class="cli-details">
-                    <div class="detail-grid">
-                        <div class="input-group"><label>Zona</label><select onchange="window.syncData(${r._idx}, this, 'zona')">${llenarSelectHtml(GLOBAL_ZONAS, r.zona)}</select></div>
-                        <div class="input-group"><label>Categoría</label><select onchange="window.syncData(${r._idx}, this, 'categoria')">${llenarSelectHtml(GLOBAL_CATEGORIAS, r.categoria)}</select></div>
-                        <div class="input-group"><label>Dirección</label><input type="text" value="${r.direccion||''}" oninput="window.syncData(${r._idx}, this, 'direccion')"></div>
-                        <div class="input-group"><label>Teléfono</label><input type="text" value="${r.telefono||''}" oninput="window.syncData(${r._idx}, this, 'telefono')"></div>
-                        <div class="input-group"><label>CUIT/DNI</label><input type="text" value="${r.cuit_dni||''}" oninput="window.syncData(${r._idx}, this, 'cuit_dni')"></div>
-                        <div class="input-group"><label>Coordenadas</label><input type="text" value="${r.coordenadas||''}" placeholder="-29.418, -66.875" oninput="window.syncData(${r._idx}, this, 'coordenadas')"></div>
-                    </div>
-                    
-                    <div class="prices-box">
-                        <div class="prices-title">ACUERDO COMERCIAL ${vig?'<span style="color:var(--success); font-size:9px;">(VIGENTE)</span>':''}</div>
-                        <div class="prices-grid">
-                           <div class="input-group"><label>Gas 10k</label><input type="number" value="${r.p_esp_10||''}" oninput="window.syncData(${r._idx}, this, 'p_esp_10')"></div>
-                           <div class="input-group"><label>Gas 15k</label><input type="number" value="${r.p_esp_15||''}" oninput="window.syncData(${r._idx}, this, 'p_esp_15')"></div>
-                           <div class="input-group"><label>Gas 45k</label><input type="number" value="${r.p_esp_45||''}" oninput="window.syncData(${r._idx}, this, 'p_esp_45')"></div>
-                           <div class="input-group"><label>C/Env 10k</label><input type="number" value="${r.p_esp_env_10||''}" oninput="window.syncData(${r._idx}, this, 'p_esp_env_10')"></div>
-                           <div class="input-group"><label>C/Env 15k</label><input type="number" value="${r.p_esp_env_15||''}" oninput="window.syncData(${r._idx}, this, 'p_esp_env_15')"></div>
-                           <div class="input-group"><label>C/Env 45k</label><input type="number" value="${r.p_esp_env_45||''}" oninput="window.syncData(${r._idx}, this, 'p_esp_env_45')"></div>
-                        </div>
-                        <div class="input-group">
-                           <label>Vencimiento Acuerdo</label>
-                           <input type="date" value="${formatDateForInput(r.vencimiento)}" onchange="window.syncData(${r._idx}, this, 'vencimiento')">
-                        </div>
-                    </div>
-                </div>
-            </div>`;
-        });
-        html += `</div></div>`;
+           <div class="category-content">` + agrupado[cat].map(renderFila).join('') + `</div></div>`;
     }
 
-    requestAnimationFrame(() => {
-        document.getElementById('gridContainer').innerHTML = html;
-        requestAnimationFrame(() => toggleLoader(false));
-    });
+    if (!visibles && palabras.length) html = `<div style="text-align:center; padding:30px; color:var(--text-muted)">Sin resultados para “${esc(term)}”</div>`;
+
+    document.getElementById('gridContainer').innerHTML = html;
+    if (document.getElementById('loadingOverlay').classList.contains('active')) toggleLoader(false);
+}
+
+function renderFila(r) {
+    const ubicacionCliente = r.ubicacion || r.coordenadas || '';
+    const mapClass = ubicacionCliente ? 'active' : 'inactive';
+    const mapLink = ubicacionCliente ? `href="https://maps.google.com/?q=${esc(ubicacionCliente)}" target="_blank"` : `href="javascript:void(0)"`;
+
+    return `
+    <div class="cli-item" data-id="${esc(r.id)}">
+        <div class="cli-summary" onclick="window.toggleRow(this)">
+            <div class="cli-id">${esc(r.id_cliente || r.id)}</div>
+            <div class="cli-name">${r.vencimiento && esAcuerdoVigente(r.vencimiento) ? '<span class="badge-acuerdo" title="Acuerdo Activo"></span>' : ''} ${esc(r.nombre || '')}</div>
+            <div class="cli-phone">${esc(r.telefono || '')}</div>
+            <a ${mapLink} class="cli-map ${mapClass}" onclick="event.stopPropagation()">📍</a>
+        </div>
+        <div class="cli-details"></div>
+    </div>`;
+}
+
+function renderDetalle(r) {
+    const vig = esAcuerdoVigente(r.vencimiento);
+    return `
+        <div class="detail-grid">
+            <div class="input-group" style="grid-column: 1 / -1;"><label>Nombre</label><input type="text" value="${esc(r.nombre || '')}" oninput="window.syncData('${r.id}', this, 'nombre')"></div>
+            <div class="input-group"><label>Zona</label><select onchange="window.syncData('${r.id}', this, 'zona')">${llenarSelectHtml(GLOBAL_ZONAS, r.zona)}</select></div>
+            <div class="input-group"><label>Categoría</label><select onchange="window.syncData('${r.id}', this, 'categoria')">${llenarSelectHtml(GLOBAL_CATEGORIAS, r.categoria || r.tipo)}</select></div>
+            <div class="input-group"><label>Dirección</label><input type="text" value="${esc(r.direccion || '')}" oninput="window.syncData('${r.id}', this, 'direccion')"></div>
+            <div class="input-group"><label>Teléfono</label><input type="text" value="${esc(r.telefono || '')}" oninput="window.syncData('${r.id}', this, 'telefono')"></div>
+            <div class="input-group"><label>CUIT/DNI</label><input type="text" value="${esc(r.cuit_dni || '')}" oninput="window.syncData('${r.id}', this, 'cuit_dni')"></div>
+            <div class="input-group"><label>CUIL</label><input type="text" value="${esc(r.cuil || '')}" placeholder="20-29418675-6" oninput="window.syncData('${r.id}', this, 'cuil')"></div>
+            <div class="input-group"><label>CUIL PAGO</label><input type="text" value="${esc(r.cuil_pago || '')}" placeholder="CUIL de quien paga" oninput="window.syncData('${r.id}', this, 'cuil_pago')"></div>
+            <div class="input-group"><label>Coordenadas</label><input type="text" value="${esc(r.ubicacion || r.coordenadas || '')}" placeholder="-29.418, -66.875" oninput="window.syncData('${r.id}', this, 'ubicacion')"></div>
+        </div>
+        
+        <div class="prices-box">
+            <div class="prices-title">ACUERDO COMERCIAL ${vig?'<span style="color:var(--success); font-size:9px;">(VIGENTE)</span>':''}</div>
+            <div class="prices-grid">
+               <div class="input-group"><label>Gas 10k</label><input type="number" value="${esc(r.p_esp_10 || '')}" oninput="window.syncData('${r.id}', this, 'p_esp_10')"></div>
+               <div class="input-group"><label>Gas 15k</label><input type="number" value="${esc(r.p_esp_15 || '')}" oninput="window.syncData('${r.id}', this, 'p_esp_15')"></div>
+               <div class="input-group"><label>Gas 45k</label><input type="number" value="${esc(r.p_esp_45 || '')}" oninput="window.syncData('${r.id}', this, 'p_esp_45')"></div>
+               <div class="input-group"><label>C/Env 10k</label><input type="number" value="${esc(r.p_esp_env_10 || '')}" oninput="window.syncData('${r.id}', this, 'p_esp_env_10')"></div>
+               <div class="input-group"><label>C/Env 15k</label><input type="number" value="${esc(r.p_esp_env_15 || '')}" oninput="window.syncData('${r.id}', this, 'p_esp_env_15')"></div>
+               <div class="input-group"><label>C/Env 45k</label><input type="number" value="${esc(r.p_esp_env_45 || '')}" oninput="window.syncData('${r.id}', this, 'p_esp_env_45')"></div>
+            </div>
+            <div class="input-group">
+               <label>Vencimiento Acuerdo</label>
+               <input type="date" value="${formatDateForInput(r.vencimiento)}" onchange="window.syncData('${r.id}', this, 'vencimiento')">
+            </div>
+        </div>`;
 }
 
 window.toggleRow = function(el) {
     const details = el.nextElementSibling;
     const isVisible = details.style.display === 'block';
     el.closest('.category-content').querySelectorAll('.cli-details').forEach(d => d.style.display = 'none');
-    if(!isVisible) details.style.display = 'block';
+    if(!isVisible) {
+        // Detalles lazy: se maquetan solo la primera vez que se abren
+        if (!details.dataset.ready) {
+            const r = byId.get(el.parentElement.dataset.id);
+            if (r) { details.innerHTML = renderDetalle(r); details.dataset.ready = '1'; }
+        }
+        details.style.display = 'block';
+        el.scrollIntoView({ block: 'nearest' });
+    }
 };
 
-window.syncData = function(idx, input, field) {
+window.syncData = function(id, input, field) {
+    const r = byId.get(id);
+    if (!r) return;
     let val = input.value.trim();
     if (field === 'nombre' || field === 'direccion') val = val.toUpperCase();
     if (field === 'vencimiento' && val.includes('-')) {
         let p = val.split('-'); val = `${p[2]}/${p[1]}/${p[0]}`;
     }
-    rows[idx][field] = val;
+    r[field] = val;
+    r._search = armarBusqueda(r);
 
-    if (field === 'coordenadas') {
+    if (field === 'ubicacion' || field === 'coordenadas') {
         const mapIcon = input.closest('.cli-item').querySelector('.cli-map');
         if (val) {
             mapIcon.classList.remove('inactive'); mapIcon.classList.add('active');
@@ -482,29 +564,15 @@ window.syncData = function(idx, input, field) {
     }
 };
 
+// Buscador: filtrado en memoria sobre índice precomputado (sin tocar el DOM
+// completo por cada letra) + anti-rebote de 130 ms.
+let tBuscar;
 window.filterData = function() {
-    const term = removeAccents(document.getElementById('txtBuscar').value);
-    const groups = document.querySelectorAll('.category-group');
-    
-    groups.forEach(grp => {
-        let hasVisible = false;
-        const items = grp.querySelectorAll('.search-target');
-        items.forEach(item => {
-            const dataSearch = item.getAttribute('data-search');
-            const words = term.split(' ').filter(w => w);
-            const match = words.every(w => dataSearch.includes(w));
-            
-            if(match) { item.classList.remove('hidden'); hasVisible = true; } 
-            else { item.classList.add('hidden'); }
-        });
-        
-        if(hasVisible || term === '') {
-            grp.classList.remove('hidden');
-            if(term !== '') grp.classList.add('open'); else grp.classList.remove('open');
-        } else {
-            grp.classList.add('hidden');
-        }
-    });
+    clearTimeout(tBuscar);
+    tBuscar = setTimeout(() => {
+        termActual = removeAccents(document.getElementById('txtBuscar').value || '');
+        buildUI();
+    }, 130);
 };
 
 // ---------------- MODAL LOGIC ----------------
@@ -532,9 +600,15 @@ window.agregarCliente = function() {
     let venc = document.getElementById('newVencimiento').value;
     if(venc) { let p = venc.split('-'); venc = `${p[2]}/${p[1]}/${p[0]}`; }
 
+    // Generamos el ID de Firestore de antemano para poder mostrarlo visualmente
+    const nuevoRef = doc(collection(db, "clientes"));
+
     const newClient = {
-        id_cliente: '',
+        id: nuevoRef.id,
+        id_cliente: nuevoRef.id, // Lo clonamos como dato operativo visible
         cuit_dni: document.getElementById('newCuit').value.trim(), 
+        cuil: document.getElementById('newCuil').value.trim(),
+        cuil_pago: document.getElementById('newCuilPago').value.trim(),
         nombre: document.getElementById('newNombre').value.trim().toUpperCase(),
         zona: document.getElementById('newZona').value,
         categoria: document.getElementById('newCategoria').value,
@@ -548,7 +622,8 @@ window.agregarCliente = function() {
         p_esp_env_15: document.getElementById('new_e15').value,
         p_esp_env_45: document.getElementById('new_e45').value,
         vencimiento: venc,
-        coordenadas: document.getElementById('newCoordenadas').value.trim()
+        ubicacion: document.getElementById('newCoordenadas').value.trim(),
+        _isNew: true // Marcador para saber que nunca se guardó en Firebase
     };
     
     rows.unshift(newClient);
@@ -557,28 +632,70 @@ window.agregarCliente = function() {
     showToast('⚠️ Cliente agregado a memoria. Recuerda GUARDAR CAMBIOS.', 'info');
 };
 
-// ---------------- GUARDAR ----------------
+// ---------------- GUARDAR A FIREBASE CON CHISMOSO ----------------
+// Al guardar cualquier cambio (edición, cuil o alta) se suma +1 a
+// seguridad/pin.version_datos: index4 detecta ese número y renueva la lista de
+// clientes; si no cambió, sigue trabajando con lo que tiene en memoria.
 window.save = async function() {
   const btn = document.getElementById('btnGuardar');
   btn.disabled = true;
   toggleLoader(true, "GUARDANDO CLIENTES...");
   
-  const body = new FormData();
-  body.append('action', 'saveclientes');
-  body.append('k', k);
-  body.append('rows', JSON.stringify(rows));
-  body.append('api_key', API_KEY);
-  body.append('usuario', sessionStorage.getItem('usuarioActivo') || 'SISTEMA');
-  
   try {
-    await fetch(API, {method: 'POST', body});
+    const batch = writeBatch(db);
+    let hayCambios = false;
+
+    rows.forEach(r => {
+        // Copiamos el objeto para limpiarlo sin romper el frontend
+        const { id, _idx, _original, _search, _isNew, ...cleanData } = r;
+
+        if (_isNew) {
+            // Documento completamente nuevo
+            const ref = doc(db, "clientes", id);
+            batch.set(ref, cleanData);
+            hayCambios = true;
+            
+            // Lo blanqueamos para que deje de ser nuevo si el usuario vuelve a guardar
+            r._original = JSON.stringify(cleanData);
+            delete r._isNew;
+        } else {
+            // Ya existía, analizamos con el Chismoso Nivel 2
+            const currentString = JSON.stringify(cleanData);
+            if (currentString !== _original) {
+                const ref = doc(db, "clientes", id);
+                batch.update(ref, cleanData);
+                hayCambios = true;
+                
+                // Actualizamos la foto original por si sigue tocando sin refrescar la página
+                r._original = currentString; 
+            }
+        }
+    });
+
+    if (!hayCambios) {
+        toggleLoader(false);
+        showToast("No se detectaron cambios para guardar.", "info");
+        btn.disabled = false;
+        return;
+    }
+
+    // versión de datos: avisa a las demás pantallas que la base cambió
+    batch.update(doc(db, "seguridad", "pin"), {
+        version_datos: increment(1),
+        actualizadoPor: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
+        actualizadoTs: Date.now()
+    });
+
+    await batch.commit();
     localStorage.setItem('vm_clientes_data', JSON.stringify(rows));
+    
     toggleLoader(false);
-    showToast("¡BASE ACTUALIZADA CON ÉXITO!", "success");
-    setTimeout(() => { window.location.replace(`inicio.html?k=${k}`); }, 1500);
+    showToast("¡BASE ACTUALIZADA! index4 renovará su lista en la próxima carga.", "success");
+    btn.disabled = false;
   } catch(e){
+    console.error(e);
     toggleLoader(false);
-    showToast('❌ Error al guardar', 'error');
+    showToast('❌ Error al sincronizar con Firebase', 'error');
     btn.disabled = false;
   }
 };

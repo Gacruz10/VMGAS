@@ -43,7 +43,7 @@
       --glass-border: rgba(0, 0, 0, 0.15);
       --input-bg: rgba(255, 255, 255, 0.5);
       --text-primary: #1a1a1a;
-      --accent: #d97706; /* Un dorado más oscuro para que resalte en blanco */
+      --accent: #d97706; 
       --bg-color: #f8fafc;
       --bg-grad-1: #e9d5ff;
       --bg-grad-2: #bfdbfe;
@@ -70,7 +70,6 @@
       transition: background 0.5s ease, color 0.5s ease;
     }
 
-    /* Botón flotante para cambiar tema */
     .theme-toggle {
       position: absolute;
       top: 20px;
@@ -154,22 +153,11 @@
       transition: all 0.3s ease;
     }
 
-    .input-field::placeholder {
-      color: rgba(255, 255, 255, 0.4);
-    }
-    body.light-mode .input-field::placeholder {
-      color: rgba(0, 0, 0, 0.4);
-    }
+    .input-field::placeholder { color: rgba(255, 255, 255, 0.4); }
+    body.light-mode .input-field::placeholder { color: rgba(0, 0, 0, 0.4); }
+    .input-field:focus { border-color: var(--accent); background: var(--glass); }
 
-    .input-field:focus {
-      border-color: var(--accent);
-      background: var(--glass);
-    }
-
-    .password-container { 
-      position: relative; 
-      width: 100%;
-    }
+    .password-container { position: relative; width: 100%; }
 
     .toggle-password { 
       position: absolute; 
@@ -211,15 +199,8 @@
       box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
       border-color: var(--accent);
     }
+    .login-btn:disabled { opacity: 0.5; transform: none; cursor: not-allowed; box-shadow: none; }
 
-    .login-btn:disabled {
-      opacity: 0.5;
-      transform: none;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    /* --- SISTEMA DE TOASTS --- */
     #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
     .toast { padding: 15px 20px; border-radius: 12px; color: #fff; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); opacity: 0; transform: translateY(20px); transition: all 0.3s ease; font-size: 14px; letter-spacing: 0.5px;}
     .toast.show { opacity: 1; transform: translateY(0); }
@@ -227,7 +208,6 @@
     .toast.success { background: rgba(0, 200, 81, 0.95); backdrop-filter: blur(10px); }
     .toast.info { background: rgba(255, 215, 0, 0.95); color: #000; backdrop-filter: blur(10px); }
 
-    /* --- ANIMACIÓN DE CARGA OVERLAY --- */
     .loading-overlay {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       background: rgba(13, 3, 26, 0.85); z-index: 100; display: flex; flex-direction: column;
@@ -235,9 +215,7 @@
       opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease;
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     }
-    body.light-mode .loading-overlay {
-      background: rgba(255, 255, 255, 0.85);
-    }
+    body.light-mode .loading-overlay { background: rgba(255, 255, 255, 0.85); }
     .loading-overlay.active { opacity: 1; visibility: visible; }
     
     .spinner {
@@ -255,28 +233,30 @@
     .loading-text.success-mode { color: var(--success); }
 
   </style>
-
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
-<script>
-    if(localStorage.getItem('vm_theme') !== 'dark') {
-      document.body.classList.add('light-mode');
-      localStorage.setItem('vm_theme', 'light');
-    }
+  <script>
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
   </script>
+
   <button class="theme-toggle" onclick="toggleTheme()" id="btnTheme">🌙</button>
 
   <div id="toast-container"></div>
 
   <div class="login-box">
-    
     <div class="loading-overlay" id="loadingOverlay">
       <div class="spinner" id="loaderSpinner"></div>
       <div class="loading-text" id="loaderText">VALIDANDO...</div>
     </div>
 
     <img src="icon.png" alt="Logo de la empresa" class="login-logo">
-    
     <h1 class="login-title">Inicio de Sesión</h1>
 
     <input type="text" id="username" class="input-field" placeholder="Usuario" required
@@ -291,50 +271,15 @@
     <button class="login-btn" onclick="window.login()">INGRESAR</button>
   </div>
 
-  <script type="module">
-    // 1. Importamos Firebase directo (Módulo Web)
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import { getFirestore, doc, getDoc, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-
-    // 2. Configuración de tu Firebase
-    const firebaseConfig = {
-      apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
-      authDomain: "vmgaslr.firebaseapp.com",
-      projectId: "vmgaslr",
-      storageBucket: "vmgaslr.firebasestorage.app",
-      messagingSenderId: "75859850089",
-      appId: "1:75859850089:web:fc551c770bbf4ae25803f8",
-      measurementId: "G-RJCWWBMBFF"
-    };
-
-    // Inicializamos
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    // --- FUNCIONES VISUALES ATADAS AL WINDOW ---
+  <script>
     window.togglePassword = function() {
       const passwordField = document.getElementById("password");
       passwordField.type = passwordField.type === "password" ? "text" : "password";
     };
 
-    window.toggleTheme = function() {
-      const isLight = document.body.classList.toggle('light-mode');
-      const btn = document.getElementById('btnTheme');
-      if (isLight) {
-        localStorage.setItem('vm_theme', 'light');
-        btn.textContent = '☀️';
-      } else {
-        localStorage.setItem('vm_theme', 'dark');
-        btn.textContent = '🌙';
-      }
-    };
+    window.toggleTheme = function() { VM.alternarTema(); };
 
-    // Ajuste inicial del icono del botón al cargar
-    if(localStorage.getItem('vm_theme') !== 'dark') {
-       document.getElementById('btnTheme').textContent = '☀️';
-    } else {
-       document.getElementById('btnTheme').textContent = '🌙';
-    }
+    VM.aplicarTema();
 
     window.showToast = function(msg, type = 'info') {
         const container = document.getElementById('toast-container');
@@ -365,7 +310,7 @@
         else overlay.classList.remove('active');
     };
 
-    // --- LÓGICA DE AUTENTICACIÓN DIRECTA CON FIRESTORE ---
+    // --- LÓGICA DE AUTENTICACIÓN PASADA A LA API DE VERCEL ---
     window.login = async function() {
       const username = document.getElementById("username").value.trim().toLowerCase();
       const password = document.getElementById("password").value.trim();
@@ -378,129 +323,67 @@
       const btn = document.querySelector(".login-btn");
       btn.disabled = true;
 
-      // Chau al modo offline. Si no hay internet, no pasa.
       if (!navigator.onLine) {
          window.showToast("⛔ Necesitás internet para iniciar sesión.", "error");
          btn.disabled = false;
          return;
       }
 
-      // Solo mostramos el loader inicial por si Firebase se demora
-      window.toggleLoader(true, "LEYENDO BASE DE DATOS...");
+      window.toggleLoader(true, "CONECTANDO...");
 
       try {
-        // Leemos la carpeta exacta del usuario
-        const userRef = doc(db, "usuarios", username);
-        const userSnap = await getDoc(userRef);
+        // Llamamos a nuestra nueva Vercel API
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
 
-        if (userSnap.exists()) {
-          const userData = userSnap.data();
-          
-          // Verificamos si la clave es idéntica
-          if (String(userData.clave) === String(password)) {
-            
-            // Creamos las fechas exactas para el token (Seguridad y TTL)
-            const ahora = Date.now();
-            const vencimiento = ahora + 14400000; // 4 Horas en milisegundos
+        const data = await response.json();
 
-            // Creamos el token en la colección 'tokens'
-            const tokenRef = await addDoc(collection(db, "tokens"), {
-              usuario: username,
-              nombre_mostrar: userData.nombre_mostrar,
-              creado: ahora,
-              expira: vencimiento
-            });
+        if (response.ok && data.success) {
+            // Guardamos todo en sessionStorage
+            sessionStorage.setItem('vm_token', data.tokenId);
+            sessionStorage.setItem('vm_usuario', data.nombre);
+            sessionStorage.setItem('vm_perms', JSON.stringify(data.permisos));
+            sessionStorage.setItem('usuarioActivo', data.usuario || username);
+            // Reinicia el reloj de inactividad al iniciar una sesión nueva.
+            sessionStorage.setItem('vm_last_activity', String(Date.now()));
+            sessionStorage.removeItem('vm_session_expired');
+            // Caché inicial del token: las demás pantallas no vuelven a consultar
+            // Firebase hasta que expire o pasen 10 minutos.
+            if (data.expira) {
+                sessionStorage.setItem('vm_token_cache_v1', JSON.stringify({
+                    token: data.tokenId,
+                    data: {
+                        usuario: data.usuario || username,
+                        nombre_mostrar: data.nombre || username,
+                        expira: data.expira,
+                        creado: data.creado || Date.now()
+                    },
+                    checkedAt: Date.now()
+                }));
+            }
 
-            // Guardamos todo en sessionStorage (muere al cerrar la pestaña)
-            sessionStorage.setItem('vm_token', tokenRef.id);
-            sessionStorage.setItem('vm_usuario', userData.nombre_mostrar || username);
-            
-            // Mapeamos los permisos para el inicio.html
-            const permisos = {
-               formulario: userData.FORMULARIO === true || userData.FORMULARIO === "true",
-               clientes: userData.CLIENTES === true || userData.CLIENTES === "true",
-               precios: userData.PRECIOS === true || userData.PRECIOS === "true",
-               usuarios: userData.USUARIOS === true || userData.USUARIOS === "true",
-               alarmas: userData.ALARMAS === true || userData.ALARMAS === "true",
-               tablero: userData.TABLERO === true || userData.TABLERO === "true",
-               stock: userData.STOCK === true || userData.STOCK === "true",
-               carga: userData.CARGA === true || userData.CARGA === "true",
-               finanzas: userData.FINANZAS === true || userData.FINANZAS === "true",
-               confinanzas: userData.CONFINANZAS === true || userData.CONFINANZAS === "true",
-               gastos: userData.GASTOS === true || userData.GASTOS === "true",
-               pin_dinamico: userData.PIN_DINAMICO === true || userData.PIN_DINAMICO === "true",
-               flotantes: userData.FLOTANTES === true || userData.FLOTANTES === "true"
-            };
-            sessionStorage.setItem('vm_perms', JSON.stringify(permisos));
-
-            // Velocidad Bruta: Saltamos a inicio sin anestesia ni cambios de loader
+            // Velocidad Bruta: Saltamos a inicio
             const target = new URL('inicio.html', window.location.href);
-            target.searchParams.set('k', tokenRef.id); 
+            target.searchParams.set('k', data.tokenId); 
             window.location.replace(target.toString());
-
-          } else {
-            window.toggleLoader(false);
-            window.showToast("Clave incorrecta", "error");
-            btn.disabled = false;
-          }
         } else {
-          window.toggleLoader(false);
-          window.showToast("El usuario no existe", "error");
-          btn.disabled = false;
+            window.toggleLoader(false);
+            window.showToast(data.error || "Credenciales incorrectas", "error");
+            btn.disabled = false;
         }
       } catch (error) {
-        console.error("Error de Firebase:", error);
+        console.error("Error conectando a la API:", error);
         window.toggleLoader(false);
-        window.showToast("Error conectando a la base de datos", "error");
+        window.showToast("Error conectando al servidor", "error");
         btn.disabled = false;
       }
     };
   </script>
 
-<div id="capaMantenimiento" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(6,10,16,0.98); z-index:99999; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#fff; font-family:'Syne', sans-serif;">
-  <div style="font-size:40px; margin-bottom:20px;">🛠️</div>
-  <h2 style="color:var(--accent); letter-spacing:2px;">VENTANA DE MANTENIMIENTO</h2>
-  <p style="max-width:400px; color:var(--dim); font-family:'Inter', sans-serif; margin-top:10px;">
-    Estamos procesando los cierres y auditorías del día. <br>
-    El sistema volverá a estar operativo a las <b>00:06 AM</b>.
-  </p>
-  <div style="margin-top:30px; padding:10px 20px; border:1px solid var(--border); border-radius:4px; font-size:12px; color:var(--warn);">
-    AGUARDE UN MOMENTO...
-  </div>
-</div>
 
-<script>
-  function controlPatovica() {
-    const ahora = new Date();
-    const hora = ahora.getHours();
-    const min = ahora.getMinutes();
-    const capa = document.getElementById('capaMantenimiento');
-
-    // Ventana de bloqueo: 23:45 hasta las 00:05
-    const estaEnBloqueo = (hora === 23 && min >= 45) || (hora === 0 && min <= 5);
-
-    if (estaEnBloqueo) {
-      capa.style.display = 'flex';
-      // Deshabilitamos cualquier interacción del teclado
-      document.onkeydown = function (e) { return false; };
-    } else {
-      capa.style.display = 'none';
-      document.onkeydown = null;
-    }
-  }
-
-  // Correr el control apenas carga y después cada 30 segundos
-  controlPatovica();
-  setInterval(controlPatovica, 30000);
-</script>
-
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js');
-    });
-  }
-</script>
 
 </body>
 </html>

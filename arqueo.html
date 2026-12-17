@@ -9,29 +9,31 @@
     :root {
       --glass: rgba(0, 0, 0, 0.6);
       --glass-border: rgba(255, 255, 255, 0.1);
-      --accent: #FFD700; 
-      --ok: #2dd4bf; 
-      --error: #ff4444; 
+      --accent: #FFD700;
+      --ok: #2dd4bf;
+      --error: #ff4444;
       --text-primary: #ffffff;
       --text-muted: rgba(255, 255, 255, 0.5);
+      --bg-color: #020617;
     }
-    
+
     body.light-mode {
       --glass: rgba(255, 255, 255, 0.65);
       --glass-border: rgba(0, 0, 0, 0.15);
       --accent: #d97706;
       --text-primary: #1a1a1a;
       --text-muted: rgba(0, 0, 0, 0.6);
-      background: #f8fafc !important; 
+      --bg-color: #f8fafc;
+      background: #f8fafc !important;
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: 'Inter', sans-serif; color: var(--text-primary);
       background: radial-gradient(at 0% 0%, #0f172a 0%, transparent 50%),
-                  radial-gradient(at 100% 100%, #1e1b4b 0%, transparent 50%), #020617;
+                  radial-gradient(at 100% 100%, #1e1b4b 0%, transparent 50%), var(--bg-color);
       background-attachment: fixed; min-height: 100vh; padding: 10px;
-      opacity: 0; transition: opacity 0.5s ease, color 0.3s ease, background 0.3s ease;
+      transition: color 0.3s ease, background 0.3s ease; overflow-x: hidden;
     }
 
     .theme-toggle {
@@ -41,19 +43,19 @@
       backdrop-filter: blur(10px); transition: all 0.3s ease; z-index: 1000;
     }
     .theme-toggle:hover { transform: scale(1.1); border-color: var(--accent); }
-    
-    .header { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; margin-top: 5px; position: relative;}
-    .header h1 { font-size: 1.1rem; font-weight: 800; color: var(--accent); margin: 0; position: absolute; left: 60px; top: 10px;}
-    .header-buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 1; margin-top: 5px;}
-    
-    .btn-action { padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.75rem; transition: 0.3s; border: 1px solid;}
-    
+
+    .header { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; margin-top: 5px; position: relative; }
+    .header h1 { font-size: 1.1rem; font-weight: 800; color: var(--accent); margin: 0; position: absolute; left: 60px; top: 10px; }
+    .header-buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 1; margin-top: 5px; }
+
+    .btn-action { padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.75rem; transition: 0.3s; border: 1px solid; }
     .btn-volver { background: rgba(255,255,255,0.05); border-color: var(--glass-border); color: var(--text-primary); }
     .btn-volver:hover { background: rgba(128,128,128,0.2); }
 
-    .container { max-width: 900px; margin: 0 auto; display: grid; gap: 10px; grid-template-columns: 1fr; margin-top: 25px;}
+    .container { max-width: 900px; margin: 0 auto; display: grid; gap: 10px; grid-template-columns: 1fr; margin-top: 25px; }
+    .container > * { min-width: 0; }
     @media (min-width: 768px) { .container { grid-template-columns: 1fr 1fr; } .full-width { grid-column: 1 / -1; } }
-    
+
     .led-alert {
       background: rgba(255, 68, 68, 0.05); border: 1px solid var(--error); color: var(--error);
       padding: 8px; border-radius: 6px; text-align: center; font-weight: 700; font-size: 0.75rem;
@@ -62,56 +64,62 @@
     @keyframes flashLed { 0%, 100% { box-shadow: 0 0 5px rgba(255,68,68,0.1); } 50% { box-shadow: 0 0 15px rgba(255,68,68,0.3); } }
     .led-alert.active { display: block; }
 
-    .card { background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 10px; padding: 12px; }
-    .card-title { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(128,128,128,0.2); padding-bottom: 4px;}
-    
-    /* CHECKBOXES DE VIAJES */
-    .viajes-container { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .viaje-item { display: flex; align-items: center; justify-content: space-between; background: rgba(128,128,128,0.1); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--glass-border); cursor: pointer; transition: 0.2s;}
-    .viaje-item:hover { background: rgba(128,128,128,0.2); }
-    .viaje-item.disabled { opacity: 0.4; text-decoration: line-through; border-color: transparent;}
-    .viaje-info { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; font-weight: 600;}
-    .viaje-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; margin:0;}
+    .card { background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 10px; padding: 12px; min-width: 0; }
+    .card-title { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(128,128,128,0.2); padding-bottom: 4px; gap: 8px; }
 
-    .data-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed rgba(128,128,128,0.2); }
+    .period-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .period-row label { font-size: 0.65rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .period-row select { max-width: 220px; }
+
+    .dias-container { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .dia-item { display: flex; align-items: center; justify-content: space-between; background: rgba(128,128,128,0.1); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--glass-border); cursor: pointer; transition: 0.2s; }
+    .dia-item:hover { background: rgba(128,128,128,0.2); }
+    .dia-item.disabled { opacity: 0.4; text-decoration: line-through; border-color: transparent; }
+    .dia-info { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; font-weight: 600; }
+    .dia-fecha { font-weight: 800; }
+    .dia-meta { font-size: 0.68rem; color: var(--text-muted); font-weight: 600; }
+    .dia-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+
+    .empty-state { text-align: center; padding: 16px 8px; color: var(--ok); font-weight: 700; font-size: 0.8rem; }
+
+    .data-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed rgba(128,128,128,0.2); flex-wrap: wrap; gap: 6px; }
     .data-label { color: var(--text-muted); font-size: 0.75rem; }
-    .data-value { font-weight: 700; font-size: 0.85rem;}
+    .data-value { font-weight: 700; font-size: 0.85rem; }
     .data-total { font-size: 1rem; color: var(--accent); margin-top: 4px; border: none; }
-    
+
     .input-group { margin-bottom: 8px; }
-    .input-group label { display: block; font-size: 0.65rem; color: var(--text-muted); margin-bottom: 3px; font-weight: 600;}
-    
-    input[type="number"], textarea, select { 
-      width: 100%; background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); 
-      border-radius: 6px; padding: 8px; color: var(--text-primary); font-size: 0.9rem; font-weight: 600; outline: none; transition: 0.3s; 
+    .input-group label { display: block; font-size: 0.65rem; color: var(--text-muted); margin-bottom: 3px; font-weight: 600; }
+
+    input[type="number"], textarea, select {
+      width: 100%; background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border);
+      border-radius: 6px; padding: 8px; color: var(--text-primary); font-size: 0.9rem; font-weight: 600; outline: none; transition: 0.3s;
     }
-    /* SOLUCIÓN AL FANTASMA BLANCO */
-    select option { background-color: var(--bg-color, #0f172a); color: var(--text-primary); font-weight: 600; }
+    select option { background-color: var(--bg-color); color: var(--text-primary); font-weight: 600; }
     body.light-mode select option { background-color: #ffffff; color: #000; }
-    
-    textarea { min-height: 45px; resize: none; font-size: 0.8rem;}
+
+    textarea { min-height: 45px; resize: none; font-size: 0.8rem; }
     input:focus, textarea:focus, select:focus { border-color: var(--accent); background: rgba(128,128,128,0.2); }
-    
+
     .required-field { border-color: var(--error) !important; background: rgba(255, 68, 68, 0.05) !important; }
     .required-label { color: var(--error) !important; }
-    
+
     .result-box { text-align: center; padding: 10px; border-radius: 6px; margin-top: 8px; transition: 0.3s; }
     .status-ok { background: rgba(45, 212, 191, 0.1); border: 1px solid var(--ok); color: var(--ok); }
     .status-error { background: rgba(255, 68, 68, 0.1); border: 1px solid var(--error); color: var(--error); }
     .status-neutral { background: rgba(128, 128, 128, 0.1); border: 1px solid var(--glass-border); color: var(--text-muted); }
-    
-    .btn-confirm { width: 100%; padding: 12px; background: var(--accent); border: none; border-radius: 8px; font-weight: 800; font-size: 0.85rem; cursor: pointer; transition: 0.3s; color: #000;}
+
+    .btn-confirm { width: 100%; padding: 12px; background: var(--accent); border: none; border-radius: 8px; font-weight: 800; font-size: 0.85rem; cursor: pointer; transition: 0.3s; color: #000; }
     body.light-mode .btn-confirm { color: white; }
     .btn-confirm:disabled { background: #333; color: #666; cursor: not-allowed; }
     .hidden { display: none; }
-    
+
     .gastos-container { margin-top: 6px; background: rgba(255,68,68,0.05); border-radius: 6px; padding: 6px; border: 1px dashed var(--error); }
     .gastos-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
     .gastos-table td { padding: 2px 0; color: var(--text-muted); border-bottom: 1px solid rgba(128,128,128,0.2); }
     .gastos-table td:last-child { text-align: right; font-weight: 700; color: var(--error); }
 
     #toast-container { position: fixed; bottom: 15px; right: 15px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
-    .toast { padding: 10px 14px; border-radius: 6px; color: #fff; font-weight: 600; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border: 1px solid var(--glass-border); opacity: 0; transform: translateY(15px); transition: 0.3s; font-size: 0.75rem;}
+    .toast { padding: 10px 14px; border-radius: 6px; color: #fff; font-weight: 600; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border: 1px solid var(--glass-border); opacity: 0; transform: translateY(15px); transition: 0.3s; font-size: 0.75rem; }
     .toast.show { opacity: 1; transform: translateY(0); }
     .toast.error { background: rgba(255, 68, 68, 0.9); }
     .toast.success { background: rgba(45, 212, 191, 0.9); }
@@ -122,14 +130,181 @@
     .spinner { width: 35px; height: 35px; border: 3px solid rgba(128,128,128,0.2); border-left-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 10px; }
     .spinner.success-mode { border-left-color: var(--ok); }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    .loading-text { color: var(--accent); font-size: 0.8rem; font-weight: 800; letter-spacing: 1px;}
+    .loading-text { color: var(--accent); font-size: 0.8rem; font-weight: 800; letter-spacing: 1px; }
     .loading-text.success-mode { color: var(--ok); }
+
+    /* VENTAS DEL ARQUEO */
+    .ventas-resumen { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .ventas-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+    .venta-item { border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; background: rgba(128,128,128,0.06); min-width: 0; }
+    .venta-item.gasto { border-color: var(--error); background: rgba(255,68,68,0.06); }
+    .venta-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .venta-cliente { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+    .venta-cliente b { overflow-wrap: anywhere; }
+    .venta-fecha { font-size: 0.62rem; color: var(--text-muted); }
+    .venta-total { font-weight: 800; white-space: nowrap; }
+    .venta-total.neg { color: var(--error); }
+    .venta-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+    .qty-chip, .money-chip {
+      display: inline-flex; align-items: baseline; gap: 4px; font-size: 0.65rem; color: var(--text-muted);
+      background: rgba(128,128,128,0.12); border: 1px solid var(--glass-border); border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+    }
+    .qty-chip b, .money-chip b { color: var(--text-primary); }
+    .money-chip.total b { color: var(--accent); }
+    .gasto-chip { font-size: 0.58rem; font-weight: 800; color: var(--error); border: 1px solid var(--error); background: rgba(255,68,68,0.1); border-radius: 999px; padding: 1px 6px; }
+    .btn-modificar { margin-left: auto; font-size: 0.65rem; font-weight: 800; text-decoration: none; color: #000; background: var(--accent); border-radius: 5px; padding: 3px 8px; white-space: nowrap; }
+    body.light-mode .btn-modificar { color: #fff; background: #b45309; }
+    .btn-modificar:hover { filter: brightness(1.08); }
+    .ventas-empty { text-align: center; padding: 14px 8px; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
+    .hint-box { font-size: 0.65rem; color: var(--text-muted); line-height: 1.4; margin-top: 6px; }
+    .garrafas-values { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .dia-garrafas { font-size: 0.62rem; color: var(--text-muted); margin-top: 2px; }
+    .data-row.garrafas-row { align-items: flex-start; }
+
+    /* REVISIÓN DE GASTOS */
+    .gastos-review-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+    .gasto-review-item { border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; background: rgba(128,128,128,0.06); min-width: 0; }
+    .gasto-review-item.pendiente { border-color: var(--accent); }
+    .gasto-review-item.aprobado { border-color: rgba(45,212,191,0.5); }
+    .gasto-review-item.ajustado { border-color: var(--accent); }
+    .gasto-review-item.eliminado { border-color: var(--error); background: rgba(255,68,68,0.06); opacity: 0.82; }
+    .gr-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .gr-head b { font-size: 0.8rem; }
+    .gr-meta { font-size: 0.62rem; color: var(--text-muted); }
+    .gr-status { font-size: 0.58rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; border: 1px solid; white-space: nowrap; }
+    .gr-pendiente { color: var(--accent); border-color: var(--accent); background: rgba(255,215,0,0.08); }
+    .gr-aprobado { color: var(--ok); border-color: rgba(45,212,191,0.5); background: rgba(45,212,191,0.08); }
+    .gr-ajustado { color: var(--accent); border-color: var(--accent); background: rgba(255,215,0,0.08); }
+    .gr-eliminado { color: var(--error); border-color: var(--error); background: rgba(255,68,68,0.08); }
+    .gr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .gr-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 0.62rem; color: var(--text-muted); }
+    .gr-grid input, .gr-grid textarea { width: 100%; padding: 6px 8px; background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); border-radius: 6px; color: var(--text-primary); font-size: 0.8rem; font-weight: 600; font-family: inherit; }
+    .gr-grid textarea { min-height: 38px; resize: vertical; }
+    .gr-grid input[readonly] { opacity: 0.7; }
+    .gr-full { grid-column: 1 / -1; }
+    .gr-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .gr-actions button { padding: 5px 9px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; border: 1px solid var(--glass-border); background: rgba(128,128,128,0.12); color: var(--text-primary); cursor: pointer; }
+    .gr-actions button.aprobar { color: #000; background: var(--accent); border-color: var(--accent); }
+    body.light-mode .gr-actions button.aprobar { color: #fff; background: #b45309; border-color: #b45309; }
+    .gr-actions button.eliminar { color: var(--error); border-color: var(--error); }
+    .gr-actions button.restaurar { color: var(--ok); border-color: var(--ok); }
+
+    /* CAMBIOS DE PRECIO PENDIENTES */
+    .pc-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+    .pc-item { border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; background: rgba(128,128,128,0.06); min-width: 0; }
+    .pc-item.pendiente { border-color: var(--accent); }
+    .pc-item.rechazado { border-color: var(--error); background: rgba(255,68,68,0.05); opacity: .9; }
+    .pc-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .pc-head b { font-size: 0.82rem; }
+    .pc-meta { font-size: 0.62rem; color: var(--text-muted); }
+    .pc-status { font-size: 0.58rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; border: 1px solid; white-space: nowrap; }
+    .pc-pendiente { color: var(--accent); border-color: var(--accent); background: rgba(255,215,0,0.08); }
+    .pc-rechazado { color: var(--error); border-color: var(--error); background: rgba(255,68,68,0.08); }
+    .pc-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; margin: 4px 0 6px; }
+    .pc-table th { text-align: right; color: var(--text-muted); font-weight: 800; padding: 2px 4px; border-bottom: 1px solid rgba(128,128,128,0.25); white-space: nowrap; }
+    .pc-table th:first-child, .pc-table td:first-child { text-align: left; }
+    .pc-table td { padding: 3px 4px; text-align: right; border-bottom: 1px dashed rgba(128,128,128,0.15); }
+    .pc-nuevo { color: var(--ok); font-weight: 800; }
+    .pc-viejo { color: var(--text-muted); }
+    .pc-totales { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pc-dif { font-weight: 800; }
+    .pc-dif.falta { color: var(--error); }
+    .pc-dif.sobra { color: var(--ok); }
+    .pc-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+    .pc-actions button { padding: 6px 9px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; border: 1px solid var(--glass-border); background: rgba(128,128,128,0.12); color: var(--text-primary); cursor: pointer; }
+    .pc-actions button.aprobar { color: #000; background: var(--accent); border-color: var(--accent); }
+    body.light-mode .pc-actions button.aprobar { color: #fff; background: #b45309; border-color: #b45309; }
+    .pc-actions button.unica { color: var(--ok); border-color: var(--ok); }
+    .pc-actions button.rechazar { color: var(--error); border-color: var(--error); }
+    .pc-modal { width: min(540px, 100%); max-height: 92vh; overflow: auto; background: var(--glass); border: 1px solid var(--glass-border); border-top: 3px solid var(--accent); border-radius: 14px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+    .pc-modal h2 { margin: 0 0 4px; font-size: 1rem; letter-spacing: 0.04em; color: var(--accent); }
+    .pc-modal .pc-sub { margin: 0 0 12px; color: var(--text-muted); font-size: 0.68rem; line-height: 1.4; }
+    .pc-modal label { display: block; font-size: 0.62rem; font-weight: 700; color: var(--text-muted); margin: 9px 0 3px; text-transform: uppercase; letter-spacing: .04em; }
+    .pc-modal input { width: 100%; background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); border-radius: 6px; padding: 8px; color: var(--text-primary); font-size: 0.9rem; font-weight: 700; outline: none; }
+    .pc-modal input:focus { border-color: var(--accent); background: rgba(128,128,128,0.2); }
+    .pc-modal .pc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pc-modal .pc-summary { background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 0.7rem; }
+    .pc-modal .pc-summary div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+    .pc-modal .pc-error { display: none; margin-top: 8px; padding: 7px 9px; border-radius: 7px; background: rgba(255,68,68,0.1); border: 1px solid var(--error); color: var(--error); font-size: 0.68rem; font-weight: 700; }
+    .pc-modal .pc-error.show { display: block; }
+    .pc-modal .pc-buttons { display: flex; gap: 8px; margin-top: 13px; flex-wrap: wrap; }
+    .pc-modal .pc-buttons button { flex: 1; min-width: 120px; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 0.75rem; cursor: pointer; border: 1px solid var(--glass-border); background: rgba(128,128,128,0.12); color: var(--text-primary); }
+    .pc-modal .pc-buttons button.confirmar { background: var(--ok); border-color: var(--ok); color: #04120f; }
+    .pc-modal .pc-buttons button.confirmar:disabled { opacity: .45; cursor: not-allowed; }
+
+    @media (min-width: 641px) {
+      #cardSistema { order: 1; }
+      #manualCard { order: 2; }
+      #cambiosReviewCard { order: 3; }
+      #gastosReviewCard { order: 4; }
+      #ventasCard { order: 5; }
+      #cierreBtnWrap { order: 6; }
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 7px; }
+      .header { justify-content: space-between; padding-left: 46px; margin-top: 0; }
+      .header h1 { position: static; left: auto; top: auto; font-size: 1rem; }
+      .header-buttons { flex: 0 0 auto; margin-top: 0; }
+      .theme-toggle { width: 36px; height: 36px; font-size: 17px; top: 7px; left: 7px; }
+      .container { margin-top: 12px; gap: 8px; }
+      .card { padding: 10px; border-radius: 8px; }
+      .card-title { flex-wrap: wrap; }
+      .period-row { flex-wrap: wrap; }
+      .period-row select { max-width: 100%; flex: 1; }
+      .data-row { gap: 6px; }
+      .data-value { text-align: right; }
+      .garrafas-values { justify-content: flex-start; }
+      .dia-item { flex-wrap: wrap; gap: 8px; }
+      .dia-info { flex: 1; min-width: 0; }
+      .success-grid { grid-template-columns: 1fr; }
+      .venta-top { flex-wrap: wrap; }
+      .venta-total { width: 100%; text-align: right; }
+      .btn-modificar { margin-left: 0; }
+      .gr-grid { grid-template-columns: 1fr; }
+      .gr-full { grid-column: auto; }
+      #cardSistema { order: 3; }
+      #manualCard { order: 4; }
+      #cambiosReviewCard { order: 5; }
+      #gastosReviewCard { order: 6; }
+      #ventasCard { order: 7; }
+      #cierreBtnWrap { order: 8; }
+    }
+
+    /* MODAL DE ÉXITO */
+    .modal-overlay { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(2,6,23,0.88); backdrop-filter: blur(8px); }
+    .modal-overlay.active { display: flex; }
+    .success-card { width: min(460px, 100%); background: var(--glass); border: 1px solid var(--glass-border); border-top: 3px solid var(--ok); border-radius: 14px; padding: 22px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+    .success-icon { font-size: 2rem; line-height: 1; margin-bottom: 6px; }
+    .success-card h2 { margin: 0 0 4px; color: var(--ok); font-size: 1rem; letter-spacing: 0.06em; }
+    .success-id { font-family: monospace; font-size: 0.85rem; font-weight: 800; color: var(--accent); word-break: break-all; margin: 8px 0 14px; }
+    .success-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; text-align: left; }
+    .success-grid div { background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); border-radius: 6px; padding: 7px 9px; }
+    .success-grid span { display: block; color: var(--text-muted); font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+    .success-grid strong { display: block; margin-top: 2px; font-size: 0.78rem; }
+    .success-note { color: var(--text-muted); font-size: 0.65rem; line-height: 1.45; margin: 14px 0; }
+    .success-actions { display: grid; gap: 7px; }
+    .success-actions .btn-action { width: 100%; padding: 9px; background: rgba(128,128,128,0.12); border-color: var(--glass-border); color: var(--text-primary); }
+    .success-actions .btn-action:hover { border-color: var(--accent); }
+    .success-copy { font-size: 0.6rem; color: var(--text-muted); background: none; border: none; cursor: pointer; text-decoration: underline; }
   </style>
+  <script src="vm-core.js?v=20261104"></script>
+  <script src="cambios-core.js?v=20261211"></script>
 </head>
 <body>
+  <script>
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
+  </script>
+
 
   <script>
-    if(localStorage.getItem('vm_theme') === 'light') {
+    if (localStorage.getItem('vm_theme') === 'light') {
       document.body.classList.add('light-mode');
     }
   </script>
@@ -149,44 +324,64 @@
   </div>
 
   <div class="container hidden" id="mainUI">
-    
+
     <div class="card full-width">
-      <div class="card-title">1. Seleccionar Chofer / Operador</div>
+      <div class="card-title">1. Seleccionar Chofer / Operador <span id="periodoInfo"></span></div>
+
+      <div class="period-row">
+        <label for="selPeriodo">Período</label>
+        <select id="selPeriodo">
+          <option value="7">Últimos 7 días</option>
+          <option value="30" selected>Últimos 30 días</option>
+          <option value="90">Últimos 90 días</option>
+          <option value="180">Últimos 180 días</option>
+        </select>
+      </div>
+
       <select id="selChofer">
-        <option value="">Buscando deudas...</option>
+        <option value="">Cargando movimientos pendientes...</option>
       </select>
-      
-      <!-- CONTENEDOR DINÁMICO DE VIAJES MULTIPLES -->
-      <div id="viajesContainer" class="viajes-container hidden"></div>
+
+      <div id="diasContainer" class="dias-container hidden"></div>
+      <div id="emptyState" class="empty-state hidden"></div>
     </div>
 
     <div class="led-alert full-width" id="alertTransf">
-      ⚠️ ATENCIÓN: Consultar TRANSFERENCIAS pagadas en efectivo.
+      ⚠️ TRANSFERENCIAS: se toman del sistema y se revisan manualmente una por una.
     </div>
 
-    <!-- LADO IZQUIERDO: LO TEÓRICO -->
     <div class="card" id="cardSistema">
       <div class="card-title">Consolidado del Sistema <span>TEÓRICO</span></div>
       <div id="monitorSistema" style="opacity: 0.4; transition: 0.3s;">
-        
+
         <div class="data-row">
           <span class="data-label">Ventas en Efectivo (+)</span>
           <span class="data-value" id="sisEfectivo">$ 0</span>
         </div>
-        
+
         <div class="data-row">
           <span class="data-label">Gastos Declarados (-)</span>
           <span class="data-value" id="sisGastos" style="color:var(--error)">$ 0</span>
         </div>
+        <div id="sisGastosInfo" style="font-size:0.6rem; color:var(--text-muted); text-align:right; margin-top:-3px;"></div>
 
         <div id="divDetalleGastos" class="gastos-container" style="display:none;"></div>
 
         <div class="data-row data-total">
           <span class="data-label" style="color:var(--accent); font-size: 0.8rem; padding-top: 4px;">Efectivo Físico Esperado</span>
           <div style="text-align:right;">
-             <div class="data-value" id="sisTotal" style="font-size: 1.2rem;">$ 0</div>
-             <div id="alertRuta" style="display:none; font-size:0.6rem; color:var(--accent);">⚠️ CONTIENE VIAJE EN RUTA</div>
+            <div class="data-value" id="sisTotal" style="font-size: 1.2rem;">$ 0</div>
+            <div id="alertRuta" style="display:none; font-size:0.6rem; color:var(--accent);">⚠️ CONTIENE VIAJE EN RUTA</div>
           </div>
+        </div>
+
+        <div class="data-row garrafas-row">
+          <span class="data-label">Garrafas vendidas</span>
+          <span class="data-value garrafas-values">
+            <span class="qty-chip">10 kg <b id="sisG10">0</b></span>
+            <span class="qty-chip">15 kg <b id="sisG15">0</b></span>
+            <span class="qty-chip">45 kg <b id="sisG45">0</b></span>
+          </span>
         </div>
 
         <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(128,128,128,0.2);">
@@ -198,14 +393,30 @@
       </div>
     </div>
 
-    <!-- LADO DERECHO: LO FÍSICO -->
-    <div class="card">
-      <div class="card-title">Arqueo Manual <span>FÍSICO</span></div>
-      
-      <div class="input-group">
-        <label>Efectivo Real (Billetes contados de los turnos elegidos)</label>
-        <input type="number" id="realEfectivo" placeholder="0.00" style="font-size: 1.3rem; text-align: center; color: var(--accent);">
+    <div class="card full-width" id="cambiosReviewCard">
+      <div class="card-title">Cambios de Precio <span id="cambiosReviewInfo">0</span></div>
+      <div id="cambiosReviewBody" class="pc-list">
+        <div class="ventas-empty">Sin cambios de precio pendientes.</div>
       </div>
+    </div>
+
+    <div class="card full-width" id="gastosReviewCard">
+      <div class="card-title">Revisión de Gastos <span id="gastosReviewInfo">0 gastos</span></div>
+      <div id="gastosReviewBody" class="gastos-review-list">
+        <div class="ventas-empty">Sin gastos para revisar.</div>
+      </div>
+    </div>
+    <datalist id="listaRubrosGasto"></datalist>
+
+    <div class="card" id="manualCard">
+      <div class="card-title">Arqueo Manual <span>FÍSICO</span></div>
+
+      <div class="input-group">
+        <label>Efectivo Real (Billetes contados de los días elegidos)</label>
+        <input type="number" id="realEfectivo" placeholder="0.00" step="0.01" min="0" style="font-size: 1.3rem; text-align: center; color: var(--accent);">
+      </div>
+
+      <div class="hint-box">Las transferencias se toman automáticamente del sistema y se revisan manualmente. Para el arqueo solo se carga el efectivo.</div>
 
       <div id="resultBox" class="result-box status-neutral">
         <span id="resultMsg" style="font-size: 0.75rem;">Ingrese efectivo para comparar</span>
@@ -213,20 +424,96 @@
       </div>
 
       <div class="input-group" style="margin-top: 8px;">
-          <label id="lblObs">Observaciones / Justificación</label>
-          <textarea id="obsArqueo" placeholder="Requerido si hay diferencia..."></textarea>
+        <label id="lblObs">Observaciones / Justificación</label>
+        <textarea id="obsArqueo" placeholder="Requerido si hay diferencia..."></textarea>
       </div>
     </div>
 
-    <div class="full-width">
+    <div class="card full-width" id="ventasCard">
+      <div class="card-title">Ventas del Arqueo <span id="ventasInfo">0 movimientos</span></div>
+      <div id="ventasResumen" class="ventas-resumen"></div>
+      <div id="ventasBody" class="ventas-list">
+        <div class="ventas-empty">Seleccione un chofer y al menos un día.</div>
+      </div>
+    </div>
+
+    <div class="full-width" id="cierreBtnWrap">
       <button class="btn-confirm" id="btnCerrarCaja" disabled>REGISTRAR CIERRE Y GUARDAR</button>
     </div>
 
   </div>
 
+<div id="successModal" class="modal-overlay">
+  <div class="success-card">
+    <div class="success-icon">✅</div>
+    <h2>CIERRE REGISTRADO</h2>
+    <div class="success-id" id="successCierreId">—</div>
+    <div class="success-grid">
+      <div><span>Chofer</span><strong id="successChofer">—</strong></div>
+      <div><span>Ingreso efectivo bruto</span><strong id="successIngreso">—</strong></div>
+      <div><span>Gastos aprobados</span><strong id="successGastos">—</strong></div>
+      <div><span>Efectivo real</span><strong id="successReal">—</strong></div>
+      <div><span>Transferencias (sistema)</span><strong id="successRealTransf">—</strong></div>
+      <div><span>Diferencia efectivo</span><strong id="successDif">—</strong></div>
+      <div><span>Días / movimientos</span><strong id="successDias">—</strong></div>
+    </div>
+    <p class="success-note">El cierre ya impactó en <b>confinanzas</b> como ingreso. Las transferencias quedan registradas según el sistema para revisión manual.</p>
+    <div class="success-actions">
+      <a id="successFinLink" class="btn-confirm" style="text-decoration:none; display:block; text-align:center;" href="#" target="_blank" rel="noopener">VER EN FINANZAS</a>
+      <button type="button" class="btn-action" id="successClose">CERRAR Y SEGUIR</button>
+      <button type="button" class="success-copy" id="successCopy">Copiar ID del cierre</button>
+    </div>
+  </div>
+</div>
+
+<div id="pcModal" class="modal-overlay">
+  <div class="pc-modal">
+    <h2 id="pcModalTitle">Aprobar cambio de precio</h2>
+    <p class="pc-sub" id="pcModalSub"></p>
+    <div id="pcModalResumen" class="pc-summary"></div>
+
+    <div id="pcVencBloque">
+      <label for="pcVencimiento">Vencimiento del acuerdo (dd/mm/aaaa)</label>
+      <input type="text" id="pcVencimiento" placeholder="dd/mm/aaaa" autocomplete="off" inputmode="numeric" maxlength="10">
+    </div>
+
+    <div class="pc-row">
+      <div>
+        <label for="pcEfectivo">Efectivo</label>
+        <input type="number" id="pcEfectivo" step="0.01" min="0" inputmode="decimal">
+      </div>
+      <div>
+        <label for="pcTransferencia">Transferencia</label>
+        <input type="number" id="pcTransferencia" step="0.01" min="0" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="pc-summary" style="margin-top:8px">
+      <div><span>Total a cobrar</span><b id="pcTotalObjetivo">$ 0</b></div>
+      <div><span>Suma actual</span><b id="pcSumaActual">$ 0</b></div>
+      <div><span>Diferencia</span><b id="pcDifPago">$ 0</b></div>
+    </div>
+
+    <div class="pc-error" id="pcModalError"></div>
+
+    <div class="pc-buttons">
+      <button type="button" id="pcAuto">Repartir automático</button>
+      <button type="button" id="pcCancelar">Cancelar</button>
+      <button type="button" class="confirmar" id="pcConfirmar">Aprobar</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
+// ============================================================
+// ARQUEO DE CAJA - VMGAS2 (Firestore directo)
+// Colecciones:
+//   lectura : tokens, usuarios, movimientos, ccarga
+//   escritura: arqueos, confinanzas, alarmas
+//   update   : movimientos.{ARQUEO_ID, ARQUEO_FECHA, ARQUEO_TS}
+// ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, collection, query, where, writeBatch, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -240,25 +527,96 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-const API = "https://script.google.com/macros/s/AKfycbzi1x000HsPSQsWgz65jYWDWZI3cNQoKhoU5XCKagYcqs4en-d1YzO2sbnmzWlLIa9Vvw/exec"; 
-const API_KEY = "VM_Seguridad_2026";
-const TIMEOUT_SESION = 1200000; // 20 minutos de inactividad
+const MAX_OPERACIONES_BATCH = 450;
 
-window.toggleTheme = function() {
-    const isLight = document.body.classList.toggle('light-mode');
-    const btn = document.getElementById('btnTheme');
-    if (isLight) {
-        localStorage.setItem('vm_theme', 'light');
-        btn.textContent = '☀️';
-    } else {
-        localStorage.setItem('vm_theme', 'dark');
-        btn.textContent = '🌙';
+// ---------------- Utilidades ----------------
+const $ = (id) => document.getElementById(id);
+
+function num(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (v === null || v === undefined || v === '') return 0;
+
+    // Acepta números y también textos tipo "$ 1.234,56" (datos viejos).
+    let s = String(v).trim().replace(/\s/g, '').replace(/[^\d,.\-]/g, '');
+    if (!s) return 0;
+
+    const lastComma = s.lastIndexOf(',');
+    const lastDot = s.lastIndexOf('.');
+    if (lastComma > -1 && lastDot > -1) {
+        s = lastComma > lastDot
+            ? s.replace(/\./g, '').replace(',', '.')
+            : s.replace(/,/g, '');
+    } else if (lastComma > -1) {
+        s = s.replace(',', '.');
     }
-};
-document.getElementById('btnTheme').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+
+    const n = Number(s);
+    return Number.isFinite(n) ? n : 0;
+}
+
+function money(n, dec = 0) {
+    return num(n).toLocaleString('es-AR', {
+        style: 'currency', currency: 'ARS',
+        minimumFractionDigits: dec, maximumFractionDigits: dec
+    });
+}
+
+const fq = (n) => Math.round(num(n)).toLocaleString('es-AR');
+
+function round2(n) { return Math.round(num(n) * 100) / 100; }
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+// Para textos que luego se muestran con innerHTML en otras pantallas.
+const plain = (s) => String(s ?? '').replace(/[<>]/g, '');
+
+const norm = (s) => String(s ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+
+function parseFecha(d) {
+    const p = String(d || '').split('/');
+    if (p.length !== 3) return 0;
+    const t = new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])).getTime();
+    return Number.isFinite(t) ? t : 0;
+}
+
+function toMs(v) {
+    if (!v) return 0;
+    if (v instanceof Date) return v.getTime();
+    if (typeof v === 'number') return v;
+    if (typeof v.toDate === 'function') return v.toDate().getTime();
+    if (typeof v.seconds === 'number') return v.seconds * 1000;
+    if (typeof v === 'string') {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) return n;
+        const d = new Date(v);
+        return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+    }
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+}
+
+function ultimasFechas(dias) {
+    const out = [];
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    for (let i = 0; i < dias; i++) {
+        out.push(d.toLocaleDateString('es-AR'));
+        d.setDate(d.getDate() - 1);
+    }
+    return out;
+}
+
+// ---------------- UI base ----------------
+window.toggleTheme = function () { VM.alternarTema(); };
 
 function showToast(msg, type = 'info') {
-    const container = document.getElementById('toast-container');
+    const container = $('toast-container');
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     toast.textContent = msg;
@@ -268,246 +626,625 @@ function showToast(msg, type = 'info') {
 }
 
 function toggleLoader(show, text = 'CARGANDO...', isSuccess = false) {
-    const overlay = document.getElementById('loadingOverlay');
-    const loaderText = document.getElementById('loaderText');
-    const spinner = document.getElementById('loaderSpinner');
+    const overlay = $('loadingOverlay');
+    const loaderText = $('loaderText');
+    const spinner = $('loaderSpinner');
     loaderText.textContent = text;
-    if (isSuccess) { spinner.classList.add('success-mode'); loaderText.classList.add('success-mode'); } 
-    else { spinner.classList.remove('success-mode'); loaderText.classList.remove('success-mode'); }
+    if (isSuccess) {
+        spinner.classList.add('success-mode');
+        loaderText.classList.add('success-mode');
+    } else {
+        spinner.classList.remove('success-mode');
+        loaderText.classList.remove('success-mode');
+    }
     if (show) overlay.classList.add('active'); else overlay.classList.remove('active');
 }
 
+// ---------------- Sesión ----------------
 const params = new URLSearchParams(window.location.search);
-let k = params.get('k') || params.get('token');
-if (!k) k = sessionStorage.getItem('k');
+const k = VM.tokenActual();
 
-function expulsar() { sessionStorage.clear(); window.location.replace('inicio.html'); }
+function expulsar() {
+    VM.expulsar();
+}
 
-if (!k) { 
-    expulsar(); 
+window.volver = () => {
+    window.location.href = `administrativo.html?k=${encodeURIComponent(k)}`;
+};
+
+if (!k) {
+    expulsar();
 } else {
-    sessionStorage.setItem('k', k);
-    
-    // Configuración para el botón atrás del navegador/celular
-    window.history.pushState(null, null, window.location.href);
-    window.addEventListener('popstate', function(event) {
-        window.location.replace(`inicio.html?k=${k}`);
-    });
-
     if (window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
     validarSesion();
 }
 
+$('btnBack').onclick = () => window.volver();
+
 async function validarSesion() {
     try {
         document.body.style.opacity = 1;
-        toggleLoader(true, "VERIFICANDO SESIÓN...");
-        
-        // Validación con Firebase
-        const docRef = doc(db, "tokens", k);
-        const docSnap = await getDoc(docRef);
-        
-        if (!docSnap.exists()) {
-            throw new Error("Sesión inválida en base de datos.");
-        }
-        
-        const tokenData = docSnap.data();
-        if (tokenData.expira && Date.now() > tokenData.expira) {
-            throw new Error("La sesión ha expirado.");
-        }
-        
-        sessionStorage.setItem('usuarioActivo', tokenData.usuario || 'SISTEMA');
-        
-        init(); 
-    } catch (e) { 
-        console.error(e);
-        expulsar(); 
-    }
-}
+        toggleLoader(true, 'VERIFICANDO SESIÓN...');
 
-let tIdle;
-function resetTimer() {
-    clearTimeout(tIdle);
-    // Cambiado: Ahora te redirige a inicio pero NO borra la sesión.
-    tIdle = setTimeout(() => { 
-        showToast('⏱️ Redirigiendo por inactividad...', 'info'); 
-        setTimeout(() => window.location.replace(`inicio.html?k=${k}`), 1500); 
-    }, TIMEOUT_SESION);
-}
-['click','mousemove','keydown','touchstart','scroll'].forEach(evt => document.addEventListener(evt, resetTimer));
-resetTimer();
+        const data = await VM.validarToken(k);
+        if (!data) throw new Error('Sesión inválida en base de datos.');
+        if (!data.usuario) throw new Error('El token no tiene usuario asociado.');
 
-document.getElementById('btnBack').onclick = () => window.location.replace(`inicio.html?k=${k}`);
-
-// VARIABLES GLOBALES DEL MULTI-ARQUEO
-let todosLosViajes = [];
-let viajesDelChoferActual = []; // Array con los detalles de cada viaje seleccionado
-let sisData = { efectivo: 0, transf: 0, gastos: 0, total: 0 };
-let hayDiferencia = false;
-
-async function init() {
-    try {
-        toggleLoader(true, "BUSCANDO DEUDAS Y VIAJES...");
-        
-        // Inyectamos la api_key en el GET
-        const r = await fetch(`${API}?action=getdrivers&k=${k}&api_key=${API_KEY}`);
-        const d = await r.json();
-        
-        if(d.status === 'success') {
-            todosLosViajes = d.drivers;
-            const sel = document.getElementById('selChofer');
-            
-            if (todosLosViajes.length === 0) {
-                 sel.innerHTML = '<option value="">✅ Todo al día (Sin viajes pendientes)</option>';
-            } else {
-                 sel.innerHTML = '<option value="">Seleccione al chofer...</option>';
-                 
-                 // Filtramos para mostrar solo nombres únicos en el primer paso
-                 const nombresUnicos = [...new Set(todosLosViajes.map(item => item.nombre))];
-                 
-                 nombresUnicos.forEach(nombre => {
-                    const o = document.createElement('option');
-                    o.value = nombre; 
-                    
-                    // Calculamos cuantas salidas tiene este chofer para mostrarlo lindo
-                    const salidas = todosLosViajes.filter(v => v.nombre === nombre);
-                    const totalSaldo = salidas.reduce((acc, v) => acc + v.saldo, 0);
-                    const moneyFmt = totalSaldo.toLocaleString('es-AR', {style: 'currency', currency: 'ARS', minimumFractionDigits: 0});
-                    
-                    o.text = `👤 ${nombre} - ${salidas.length} Salida(s) (${moneyFmt})`;
-                    sel.add(o);
-                 });
-            }
+        const u = await VM.usuario(data.usuario);
+        if (!u) throw new Error('Usuario no encontrado.');
+        const puedeFinanzas = u.FINANZAS === true || u.FINANZAS === 'true';
+        if (!puedeFinanzas) {
             toggleLoader(false);
-            document.getElementById('mainUI').classList.remove('hidden');
-        } else {
-            throw new Error(d.message);
+            showToast('⛔ No tenés permiso FINANZAS para Arqueo de Caja.', 'error');
+            setTimeout(expulsar, 2000);
+            return;
         }
-    } catch(e) { 
-        toggleLoader(false); showToast("Error conectando con la base.", "error"); 
+
+        sessionStorage.setItem('usuarioActivo', data.usuario || data.nombre_mostrar || 'SISTEMA');
+        sessionStorage.setItem('vm_token', k);
+        sessionStorage.setItem('k', k);
+        VM.iniciarSesion(k);
+        await cargarDatos();
+    } catch (e) {
+        console.error(e);
+        expulsar();
     }
 }
 
-document.getElementById('selChofer').onchange = (e) => {
-    const choferTarget = e.target.value;
-    const vContainer = document.getElementById('viajesContainer');
-    vContainer.innerHTML = '';
-    vContainer.classList.add('hidden');
-    
-    document.getElementById('realEfectivo').value = '';
-    document.getElementById('obsArqueo').value = '';
-    document.getElementById('divDetalleGastos').style.display = 'none';
-    document.getElementById('alertTransf').classList.remove('active');
-    document.getElementById('monitorSistema').style.opacity = '0.4';
-    document.getElementById('btnCerrarCaja').disabled = true;
+// ---------------- Estado ----------------
+let grupos = [];
+let gruposPorChofer = new Map();
+let choferActual = '';
+let seleccionados = new Set();
+let sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
+let hayDiferencia = false;
+let activeDrivers = new Set();
+let catalogoCategorias = {};
+let revisionGastos = new Map();
 
-    if(!choferTarget) return;
+function resetUI() {
+    grupos = [];
+    gruposPorChofer = new Map();
+    choferActual = '';
+    seleccionados.clear();
+    revisionGastos.clear();
+    sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
+    hayDiferencia = false;
 
-    // Obtener todos los viajes de este chofer (¡que ya vienen con toda la info del backend!)
-    const salidas = todosLosViajes.filter(v => v.nombre === choferTarget);
-    
-    document.getElementById('alertTransf').classList.add('active');
-    
-    // Mapeamos directo sin hacer llamadas extra al backend
-    viajesDelChoferActual = salidas.map((salida, index) => {
-        return {
-            idViaje: salida.idViaje || salida.nombre,
-            nombre: salida.nombre,
-            fecha: salida.fecha || 'HOY',
-            enRuta: salida.enRuta,
-            saldoBruto: salida.saldo, 
-            efectivo: Number(salida.efectivo) || 0,
-            transf: Number(salida.transf) || 0,
-            gastos: Number(salida.gastos) || 0,
-            listaGastos: salida.listaGastos || [],
-            seleccionado: true 
-        };
-    });
-
-    dibujarCheckboxesViajes();
-    recalcularPizarraTeorica();
-    
-    vContainer.classList.remove('hidden');
-    document.getElementById('monitorSistema').style.opacity = '1';
-};
-
-function dibujarCheckboxesViajes() {
-    const vContainer = document.getElementById('viajesContainer');
-    let html = '';
-    
-    viajesDelChoferActual.forEach((v, index) => {
-        const iconTruck = v.enRuta ? '🚚' : '📋';
-        const strMonto = v.saldoBruto.toLocaleString('es-AR', {style: 'currency', currency: 'ARS', minimumFractionDigits: 0});
-        
-        html += `
-        <label class="viaje-item" id="itemViaje_${index}">
-            <div class="viaje-info">
-                <span>${iconTruck}</span>
-                <div>
-                    <div>Viaje: ${v.idViaje}</div>
-                    <div style="font-size:0.7rem; color:var(--text-muted)">Fecha: ${v.fecha} | Deuda: ${strMonto}</div>
-                </div>
-            </div>
-            <input type="checkbox" checked onchange="window.toggleViaje(${index}, this.checked)">
-        </label>
-        `;
-    });
-    vContainer.innerHTML = html;
+    $('diasContainer').innerHTML = '';
+    $('diasContainer').classList.add('hidden');
+    $('emptyState').classList.add('hidden');
+    $('emptyState').textContent = '';
+    $('selChofer').innerHTML = '<option value="">Cargando movimientos pendientes...</option>';
+    $('selChofer').disabled = true;
+    $('realEfectivo').value = '';
+    $('obsArqueo').value = '';
+    $('sisG10').textContent = '0';
+    $('sisG15').textContent = '0';
+    $('sisG45').textContent = '0';
+    $('sisGastosInfo').textContent = '';
+    $('ventasInfo').textContent = '0 movimientos';
+    $('ventasResumen').innerHTML = '';
+    $('ventasBody').innerHTML = '<div class="ventas-empty">Seleccione un chofer y al menos un día.</div>';
+    $('gastosReviewInfo').textContent = '0 gastos';
+    $('gastosReviewBody').innerHTML = '<div class="ventas-empty">Sin gastos para revisar.</div>';
+    $('cambiosReviewInfo').textContent = '0 cambios';
+    $('cambiosReviewBody').innerHTML = '<div class="ventas-empty">Sin cambios de precio pendientes.</div>';
+    $('divDetalleGastos').style.display = 'none';
+    $('divDetalleGastos').innerHTML = '';
+    $('alertTransf').classList.remove('active');
+    $('monitorSistema').style.opacity = '0.4';
+    $('cardSistema').style.borderColor = '';
+    $('alertRuta').style.display = 'none';
+    $('resultBox').className = 'result-box status-neutral';
+    $('resultBox').style.borderColor = '';
+    $('resultBox').style.color = '';
+    $('resultMsg').textContent = 'Ingrese efectivo para comparar';
+    $('resultDiff').textContent = money(0, 2);
+    $('lblObs').classList.remove('required-label');
+    $('obsArqueo').classList.remove('required-field');
+    $('obsArqueo').placeholder = 'Observaciones (Opcional)';
+    $('btnCerrarCaja').disabled = true;
+    $('btnCerrarCaja').textContent = 'REGISTRAR CIERRE Y GUARDAR';
+    $('periodoInfo').textContent = '';
 }
 
-// Expongo la función al entorno global para que el HTML inyectado la pueda llamar
-window.toggleViaje = function(index, isChecked) {
-    viajesDelChoferActual[index].seleccionado = isChecked;
-    const itemUI = document.getElementById(`itemViaje_${index}`);
-    if(isChecked) {
-        itemUI.classList.remove('disabled');
-    } else {
-        itemUI.classList.add('disabled');
-    }
-    recalcularPizarraTeorica();
-};
+// ---------------- Carga de datos ----------------
+async function cargarDatos() {
+    resetUI();
+    toggleLoader(true, 'BUSCANDO DEUDAS Y VIAJES...');
 
-function recalcularPizarraTeorica() {
-    // Reseteamos
-    sisData = { efectivo: 0, transf: 0, gastos: 0, total: 0, listaGastos: [], enRutaAviso: false };
-    
-    viajesDelChoferActual.forEach(v => {
-        if(v.seleccionado) {
-            sisData.efectivo += v.efectivo;
-            sisData.transf += v.transf;
-            sisData.gastos += v.gastos;
-            if(v.enRuta) sisData.enRutaAviso = true;
-            if(v.listaGastos.length > 0) sisData.listaGastos.push(...v.listaGastos);
-        }
-    });
-    
-    sisData.total = sisData.efectivo - sisData.gastos;
+    try {
+        if (!navigator.onLine) throw new Error('Sin conexión a internet.');
 
-    // Pintamos el DOM
-    document.getElementById('sisEfectivo').textContent = `$ ${sisData.efectivo.toLocaleString()}`;
-    document.getElementById('sisTransf').textContent = `$ ${sisData.transf.toLocaleString()}`;
-    document.getElementById('sisGastos').textContent = `-$ ${sisData.gastos.toLocaleString()}`;
-    document.getElementById('sisTotal').textContent = `$ ${sisData.total.toLocaleString()}`;
-    
-    const alertTag = document.getElementById('alertRuta');
-    const cardSis = document.getElementById('cardSistema');
-    
-    if(sisData.enRutaAviso) { 
-        cardSis.style.borderColor = 'var(--accent)'; 
-        alertTag.style.display = 'block'; 
-    } else { 
-        cardSis.style.borderColor = 'var(--glass-border)'; 
-        alertTag.style.display = 'none'; 
-    }
+        const dias = Number($('selPeriodo').value) || 30;
+        $('periodoInfo').textContent = `${dias} días`;
 
-    const divGastos = document.getElementById('divDetalleGastos');
-    if (sisData.listaGastos.length > 0) {
-        let h = '<table class="gastos-table">';
-        sisData.listaGastos.forEach(g => {
-            h += `<tr><td>${g.motivo}</td><td>-$ ${g.monto.toLocaleString()}</td></tr>`;
+        const fechas = ultimasFechas(dias);
+        const chunks = [];
+        for (let i = 0; i < fechas.length; i += 30) chunks.push(fechas.slice(i, i + 30));
+
+        const [snapUsers, snapViajes, catSnap, ...snapsMov] = await Promise.all([
+            getDocs(collection(db, 'usuarios')),
+            getDocs(query(collection(db, 'ccarga'), where('estado', 'in', ['EN_RUTA', 'COMPRA_EN_RUTA']))),
+            getDoc(doc(db, 'configuracion', 'categorias_finanzas')).catch(e => {
+                console.warn('No se pudo leer el catálogo de categorías:', e);
+                return null;
+            }),
+            ...chunks.map(ch => getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', ch))))
+        ]);
+        catalogoCategorias = catSnap && catSnap.exists() ? (catSnap.data().rubros || {}) : {};
+
+        // Nombres visibles de usuarios y alias (usuario / nombre)
+        const nombres = new Map();
+        const aliasUsuario = new Map();
+        snapUsers.forEach(d => {
+            const u = d.data();
+            const display = u.nombre_mostrar || u.nombre_completo || d.id;
+            const canonical = norm(u.usuario || d.id) || norm(d.id);
+            [d.id, u.usuario, u.nombre_mostrar, u.nombre_completo].forEach(v => {
+                const n = norm(v);
+                if (!n) return;
+                nombres.set(n, display);
+                aliasUsuario.set(n, canonical);
+            });
         });
-        h += '</table>';
-        divGastos.innerHTML = h;
+
+        // Choferes con viaje abierto
+        activeDrivers = new Set();
+        snapViajes.forEach(d => {
+            const v = d.data();
+            if (!v.chofer) return;
+            const n = norm(v.chofer);
+            activeDrivers.add(n);
+            const alias = aliasUsuario.get(n);
+            if (alias) activeDrivers.add(alias);
+        });
+
+        // Agrupar movimientos pendientes por USUARIO + FECHA
+        const map = new Map();
+        snapsMov.forEach(snap => {
+            snap.forEach(d => {
+                const m = d.data();
+                if (m.ARQUEO_ID) return;
+
+                const fecha = String(m.FECHA || '').trim();
+                const usuarioRaw = String(m.USUARIO || '').trim();
+                if (!fecha || !usuarioRaw) return;
+
+                const usuarioKey = aliasUsuario.get(norm(usuarioRaw)) || norm(usuarioRaw) || usuarioRaw.toLowerCase();
+                const key = `${usuarioKey}|${fecha}`;
+                let g = map.get(key);
+                if (!g) {
+                    g = {
+                        key,
+                        usuario: usuarioRaw,
+                        usuarioKey,
+                        fecha,
+                        nombre: nombres.get(norm(usuarioRaw)) || usuarioRaw.toUpperCase(),
+                        movs: [],
+                        efectivo: 0,
+                        transf: 0,
+                        gastos: 0,
+                        g10: 0,
+                        g15: 0,
+                        g45: 0,
+                        detalle: [],
+                        listaGastos: []
+                    };
+                    map.set(key, g);
+                }
+
+                const calc = calcularMovimiento(m);
+                g.efectivo += calc.efectivo;
+                g.transf += calc.transf;
+                g.gastos += calc.gastos;
+                if (calc.gastos > 0) g.listaGastos.push(calc.gastoDetalle);
+                const cant = cantidadesGarrafas(m);
+                g.g10 += cant.c10;
+                g.g15 += cant.c15;
+                g.g45 += cant.c45;
+                g.detalle.push(normalizarVentaArqueo(m, d.id, fecha, cant));
+                g.movs.push(d.id);
+            });
+        });
+
+        grupos = [...map.values()].filter(g => g.movs.length > 0);
+
+        // Agrupar por chofer
+        gruposPorChofer = new Map();
+        grupos.forEach(g => {
+            if (!gruposPorChofer.has(g.usuarioKey)) {
+                gruposPorChofer.set(g.usuarioKey, {
+                    nombre: g.nombre,
+                    usuarioKey: g.usuarioKey,
+                    usuario: g.usuario,
+                    grupos: [],
+                    efectivo: 0,
+                    transf: 0,
+                    gastos: 0
+                });
+            }
+            const c = gruposPorChofer.get(g.usuarioKey);
+            c.grupos.push(g);
+            c.efectivo += g.efectivo;
+            c.transf += g.transf;
+            c.gastos += g.gastos;
+        });
+
+        renderChoferes();
+        restaurarArqueoSiCorresponde();
+        $('mainUI').classList.remove('hidden');
+        toggleLoader(false);
+    } catch (e) {
+        console.error(e);
+        toggleLoader(false);
+        showToast('Error cargando datos: ' + (e.message || 'conexión'), 'error');
+        $('selChofer').innerHTML = '<option value="">Error de conexión</option>';
+        $('mainUI').classList.remove('hidden');
+    }
+}
+
+function calcularMovimiento(m) {
+    const tipo = String(m.TIPO || '').toUpperCase();
+    const e = num(m['E$']);
+    const t = num(m['T$']);
+    const total = num(m.TOTAL);
+    const gastoDeclarado = num(m.GASTO_TOTAL);
+
+    let efectivo = 0;
+    let transf = 0;
+    let gastos = 0;
+    let gastoDetalle = null;
+
+    if (tipo.includes('GAST') || tipo.includes('EGRESO')) {
+        // En datos viejos el gasto suele venir en negativo (TOTAL).
+        // En VMGAS2 el monto real está en GASTO_TOTAL.
+        gastos = Math.abs(gastoDeclarado > 0 ? gastoDeclarado : total);
+
+        // Si la operación mezcló cobro + gasto, E$/T$ siguen siendo caja.
+        if (e > 0) efectivo = e;
+        if (t > 0) transf = t;
+
+        if (gastos > 0) {
+            gastoDetalle = { motivo: m.G || m.C || 'Gasto sin detalle', monto: gastos };
+        }
+    } else {
+        efectivo = e;
+        transf = t;
+
+        // Tolerancia a registros viejos que sólo tienen TOTAL
+        if (efectivo === 0 && transf === 0 && total > 0) efectivo = total;
+
+        if (gastoDeclarado > 0) {
+            gastos += Math.abs(gastoDeclarado);
+            gastoDetalle = { motivo: m.G || 'Gasto declarado', monto: Math.abs(gastoDeclarado) };
+        }
+    }
+
+    return { efectivo, transf, gastos, gastoDetalle };
+}
+
+function cantidadesGarrafas(m) {
+    let c10 = num(m.ALL10), c15 = num(m.ALL15), c45 = num(m.ALL45);
+    if (!c10 && !c15 && !c45) {
+        let arr = [];
+        try { arr = Array.isArray(m.garrafas) ? m.garrafas : JSON.parse(m.garrafas || '[]'); } catch (e) { arr = []; }
+        if (Array.isArray(arr)) {
+            arr.forEach(g => {
+                const tipo = String(g?.tipo ?? g?.TIPO ?? '').replace(/\D/g, '');
+                const cantidad = num(g?.cantidad ?? g?.CANTIDAD);
+                if (tipo === '10') c10 += cantidad;
+                else if (tipo === '15') c15 += cantidad;
+                else if (tipo === '45') c45 += cantidad;
+            });
+        }
+    }
+    return { c10, c15, c45 };
+}
+
+function normalizarVentaArqueo(m, id, fecha, cant) {
+    const tipoNorm = String(m.TIPO || '').toUpperCase();
+    const esGastoDoc = tipoNorm.includes('GAST') || tipoNorm.includes('EGRESO');
+    const gastoDeclarado = Math.abs(num(m.GASTO_TOTAL));
+    const totalBruto = num(m.TOTAL);
+    const efeBruto = num(m['E$']);
+    const tra = num(m['T$']);
+
+    const gasto = esGastoDoc
+        ? (gastoDeclarado > 0 ? gastoDeclarado : Math.abs(totalBruto))
+        : gastoDeclarado;
+
+    const totalNeto = gasto > 0
+        ? (totalBruto < 0 ? (gastoDeclarado > 0 ? -gasto : totalBruto) : totalBruto - gasto)
+        : totalBruto;
+    const efeNeto = gasto > 0
+        ? (efeBruto < 0 ? (gastoDeclarado > 0 ? -gasto : efeBruto) : efeBruto - gasto)
+        : efeBruto;
+
+    const hora = String(m.HORA || '');
+    const hp = hora.split(':').map(Number);
+    const ms = parseFecha(fecha) + ((hp[0] || 0) * 3600 + (hp[1] || 0) * 60 + (hp[2] || 0)) * 1000;
+
+    return {
+        id,
+        fecha,
+        hora,
+        ms,
+        cliente: esGastoDoc
+            ? (String(m.G || m.C || 'GASTO').trim() || 'GASTO')
+            : (String(m.C || m.clienteNombre || '—').trim() || '—'),
+        tipo: m.TIPO || '',
+        esGasto: esGastoDoc,
+        gasto,
+        montoOriginal: gasto,
+        motivoOriginal: String(m.G || m.C || '').trim(),
+        movUsuario: String(m.USUARIO || '').trim(),
+        c10: cant.c10,
+        c15: cant.c15,
+        c45: cant.c45,
+        total: totalNeto,
+        efe: efeNeto,
+        tra,
+        precioCambio: m.PRECIO_CAMBIO || null,
+        gastoRevision: m.GASTO_REVISION || null,
+        raw: m
+    };
+}
+
+function renderChoferes() {
+    const sel = $('selChofer');
+
+    if (gruposPorChofer.size === 0) {
+        sel.innerHTML = '<option value="">✅ Todo al día (sin movimientos pendientes)</option>';
+        sel.disabled = true;
+        $('emptyState').textContent = '✅ No hay movimientos pendientes de arqueo en el período seleccionado.';
+        $('emptyState').classList.remove('hidden');
+        return;
+    }
+
+    const opciones = [...gruposPorChofer.entries()].sort((a, b) =>
+        String(a[1].nombre).localeCompare(String(b[1].nombre), 'es')
+    );
+
+    sel.innerHTML = '<option value="">Seleccione el chofer...</option>';
+    opciones.forEach(([key, c]) => {
+        const o = document.createElement('option');
+        o.value = key;
+        const saldo = c.efectivo - c.gastos;
+        o.textContent = `👤 ${c.nombre} — ${c.grupos.length} día(s) — ${money(saldo)}`;
+        sel.appendChild(o);
+    });
+    sel.disabled = false;
+}
+
+function restaurarArqueoSiCorresponde() {
+    let raw = null;
+    try { raw = sessionStorage.getItem('arqueo_restore'); } catch (e) { raw = null; }
+    if (!raw) return;
+
+    try { sessionStorage.removeItem('arqueo_restore'); } catch (e) { /* nada */ }
+
+    try {
+        const r = JSON.parse(raw);
+        if (!r || !r.chofer || !gruposPorChofer.has(r.chofer)) return;
+        $('selChofer').value = r.chofer;
+        seleccionarChofer(r.chofer);
+        if (r.real) $('realEfectivo').value = r.real;
+        if (r.obs) $('obsArqueo').value = r.obs;
+        actualizarDiferencia();
+    } catch (e) {
+        console.warn('No se pudo restaurar el arqueo:', e);
+    }
+}
+
+$('selChofer').onchange = (e) => seleccionarChofer(e.target.value);
+
+function seleccionarChofer(key) {
+    choferActual = key;
+    seleccionados.clear();
+    revisionGastos.clear();
+    $('realEfectivo').value = '';
+    $('obsArqueo').value = '';
+
+    const cont = $('diasContainer');
+    cont.innerHTML = '';
+    $('emptyState').classList.add('hidden');
+
+    const c = gruposPorChofer.get(key);
+    if (!c) {
+        cont.classList.add('hidden');
+        $('alertTransf').classList.remove('active');
+        $('monitorSistema').style.opacity = '0.4';
+        recalcular();
+        return;
+    }
+
+    const ordered = [...c.grupos].sort((a, b) => parseFecha(b.fecha) - parseFecha(a.fecha));
+
+    ordered.forEach(g => {
+        seleccionados.add(g.key);
+
+        const label = document.createElement('label');
+        label.className = 'dia-item';
+
+        const info = document.createElement('div');
+        info.className = 'dia-info';
+        info.innerHTML = `
+            <span>📅</span>
+            <div>
+                <div class="dia-fecha">${esc(g.fecha)}</div>
+                <div class="dia-meta">${g.movs.length} movimiento(s) | ${money(g.efectivo - g.gastos)}</div>
+                <div class="dia-garrafas">10: ${fq(g.g10)} · 15: ${fq(g.g15)} · 45: ${fq(g.g45)}</div>
+            </div>`;
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = true;
+        chk.addEventListener('change', () => {
+            if (chk.checked) seleccionados.add(g.key);
+            else seleccionados.delete(g.key);
+            label.classList.toggle('disabled', !chk.checked);
+            recalcular();
+        });
+
+        label.appendChild(info);
+        label.appendChild(chk);
+        cont.appendChild(label);
+    });
+
+    cont.classList.remove('hidden');
+    $('alertTransf').classList.add('active');
+    $('monitorSistema').style.opacity = '1';
+    recalcular();
+}
+
+// ---------------- Cálculos ----------------
+function recalcular() {
+    sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
+
+    const c = gruposPorChofer.get(choferActual);
+    const revision = [];
+    if (c) {
+        c.grupos.forEach(g => {
+            if (!seleccionados.has(g.key)) return;
+            sisData.efectivo += g.efectivo;
+            sisData.transf += g.transf;
+            sisData.g10 += g.g10 || 0;
+            sisData.g15 += g.g15 || 0;
+            sisData.g45 += g.g45 || 0;
+            sisData.dias++;
+            if (g.detalle && g.detalle.length) {
+                sisData.ventas.push(...g.detalle);
+                g.detalle.forEach(v => {
+                    if (!(v.gasto > 0)) return;
+                    const gr = v.gastoRevision || null;
+                    const preclasificado = !!(gr && String(gr.estado || '').toUpperCase() === 'CLASIFICADO');
+                    const base = {
+                        movId: v.id,
+                        ms: v.ms || parseFecha(v.fecha),
+                        fecha: v.fecha,
+                        hora: v.hora,
+                        chofer: g.nombre,
+                        choferUsuario: g.usuario,
+                        movUsuario: v.movUsuario || '',
+                        motivoOriginal: v.motivoOriginal || v.cliente || '',
+                        montoOriginal: round2(v.gasto),
+                        detalle: (gr && gr.detalle) || v.motivoOriginal || v.cliente || '',
+                        montoAprobado: round2(gr && num(gr.monto) > 0 ? gr.monto : v.gasto),
+                        rubro: (gr && gr.rubro) || '',
+                        subrubro: (gr && gr.subrubro) || '',
+                        estado: preclasificado ? 'APROBADO' : 'PENDIENTE',
+                        preclasificado,
+                        revisionGuardada: gr,
+                        esGastoPuro: !!v.esGasto,
+                        raw: v.raw || null
+                    };
+                    const saved = revisionGastos.get(v.id) || {};
+                    revision.push({ ...base, ...saved, raw: base.raw, movId: base.movId });
+                });
+            }
+        });
+        sisData.enRuta = activeDrivers.has(c.usuarioKey);
+    }
+
+    revision.sort((a, b) => (a.ms || 0) - (b.ms || 0));
+    sisData.gastosRevision = revision;
+    sisData.ventas.sort((a, b) => (a.ms || 0) - (b.ms || 0));
+
+    sisData.cambios = (sisData.ventas || [])
+        .filter(v => {
+            const pc = v.precioCambio;
+            if (!pc) return false;
+            const estado = String(pc.estado || '').toUpperCase();
+            if (estado !== 'PENDIENTE' && estado !== 'RECHAZADO') return false;
+            return !(v.raw && v.raw.ARQUEO_ID);
+        })
+        .map(v => ({
+            movId: v.id,
+            ms: v.ms || parseFecha(v.fecha),
+            fecha: v.fecha,
+            hora: v.hora,
+            cliente: v.cliente,
+            movUsuario: v.movUsuario,
+            total: v.total,
+            efe: v.efe,
+            tra: v.tra,
+            pc: v.precioCambio,
+            raw: v.raw,
+            totalObjetivo: window.VMCambios ? window.VMCambios.totalObjetivoMovimiento(v.raw) : num(v.raw && v.raw.TOTAL)
+        }))
+        .sort((a, b) => (a.ms || 0) - (b.ms || 0));
+
+    $('sisEfectivo').textContent = money(sisData.efectivo);
+    $('sisTransf').textContent = money(sisData.transf);
+    $('sisG10').textContent = fq(sisData.g10);
+    $('sisG15').textContent = fq(sisData.g15);
+    $('sisG45').textContent = fq(sisData.g45);
+
+    const cardSis = $('cardSistema');
+    const alertTag = $('alertRuta');
+    if (sisData.enRuta) {
+        cardSis.style.borderColor = 'var(--accent)';
+        alertTag.style.display = 'block';
+    } else {
+        cardSis.style.borderColor = '';
+        alertTag.style.display = 'none';
+    }
+
+    renderCambiosPrecio();
+    renderRevisionGastos();
+    actualizarTotalesDesdeRevision();
+    renderVentas();
+}
+
+function actualizarTotalesDesdeRevision() {
+    const items = sisData.gastosRevision || [];
+    let gastos = 0;
+    let aprobados = 0;
+    let pendientes = 0;
+    let original = 0;
+
+    items.forEach(x => {
+        const montoOriginal = round2(x.montoOriginal);
+        const montoAprobado = round2(x.montoAprobado);
+        original += montoOriginal;
+        if (x.estado === 'ELIMINADO') return;
+        if (x.estado === 'PENDIENTE') {
+            pendientes++;
+            gastos += montoOriginal;
+        } else {
+            gastos += montoAprobado;
+            aprobados += montoAprobado;
+        }
+    });
+
+    sisData.gastosOriginal = round2(original);
+    sisData.gastos = round2(gastos);
+    sisData.gastosAprobados = round2(aprobados);
+    sisData.gastosPendientes = pendientes;
+    sisData.total = round2(sisData.efectivo - sisData.gastos);
+
+    $('sisGastos').textContent = `- ${money(sisData.gastos)}`;
+    $('sisGastosInfo').textContent = pendientes > 0
+        ? `Original: ${money(original)} · ${pendientes} pendiente(s)`
+        : (items.length ? `Aprobados: ${money(aprobados)}` : '');
+    $('sisTotal').textContent = money(sisData.total);
+    $('gastosReviewInfo').textContent = items.length
+        ? `${items.length} gasto(s)${pendientes ? ` · ${pendientes} pendiente(s)` : ' · revisados'}`
+        : 'Sin gastos';
+
+    const divGastos = $('divDetalleGastos');
+    const visibles = items.filter(x => x.estado !== 'ELIMINADO');
+    if (visibles.length > 0) {
+        let html = '<table class="gastos-table">';
+        visibles.forEach(x => {
+            const monto = x.estado === 'PENDIENTE' ? x.montoOriginal : x.montoAprobado;
+            const cat = x.rubro ? `<div style="font-size:0.55rem; color:var(--text-muted);">${esc(x.rubro)} / ${esc(x.subrubro || '—')}</div>` : '';
+            html += `<tr><td>${esc(x.detalle || x.motivoOriginal || 'Gasto')}${cat}</td><td>- ${money(monto)}</td></tr>`;
+        });
+        html += '</table>';
+        divGastos.innerHTML = html;
         divGastos.style.display = 'block';
     } else {
         divGastos.style.display = 'none';
@@ -517,137 +1254,995 @@ function recalcularPizarraTeorica() {
     actualizarDiferencia();
 }
 
-document.getElementById('realEfectivo').oninput = actualizarDiferencia;
-document.getElementById('obsArqueo').oninput = validarCierre;
+function renderCambiosPrecio() {
+    const body = $('cambiosReviewBody');
+    const info = $('cambiosReviewInfo');
+    if (!body) return;
+
+    const items = sisData.cambios || [];
+    const pendientes = items.filter(x => String(x.pc?.estado || '').toUpperCase() === 'PENDIENTE').length;
+    if (info) {
+        info.textContent = items.length
+            ? `${items.length} cambio(s)${pendientes ? ` · ${pendientes} pendiente(s)` : ' · resueltos'}`
+            : 'Sin cambios';
+    }
+
+    if (!items.length) {
+        body.innerHTML = '<div class="ventas-empty">Sin cambios de precio pendientes.</div>';
+        return;
+    }
+
+    body.innerHTML = items.map(x => {
+        const pc = x.pc || {};
+        const estado = String(pc.estado || 'PENDIENTE').toUpperCase();
+        const filas = (pc.items || []).map(it => `<tr>
+            <td>${esc(it.tipo)} kg</td>
+            <td>${fq(it.cantidad)}</td>
+            <td class="pc-viejo">${money(it.antes)}</td>
+            <td class="pc-viejo">${money(it.subtotalAntes)}</td>
+            <td class="pc-nuevo">${money(it.nuevo)}</td>
+            <td class="pc-nuevo">${money(it.subtotalNuevo)}</td>
+        </tr>`).join('');
+
+        const dif = num(pc.diferencia);
+        const difTxt = dif >= 0
+            ? `<span class="pc-dif falta">Faltante ${money(dif)}</span>`
+            : `<span class="pc-dif sobra">Sobrante ${money(-dif)}</span>`;
+
+        const pagos = pc.pagosAprobados || pc.pagos || {};
+        const acciones = estado === 'PENDIENTE'
+            ? `<button type="button" class="aprobar" data-pc-action="cliente" data-mov="${esc(x.movId)}">✓ Aprobar y actualizar cliente</button>
+               <button type="button" class="unica" data-pc-action="unica" data-mov="${esc(x.movId)}">Solo esta venta</button>
+               <button type="button" class="rechazar" data-pc-action="rechazar" data-mov="${esc(x.movId)}">✗ Rechazar</button>`
+            : `<span class="pc-meta">Rechazado: la venta sigue al precio actual y la diferencia queda a cargo del chofer.</span>`;
+
+        return `<div class="pc-item ${estado.toLowerCase()}">
+            <div class="pc-head">
+                <div>
+                    <b>${esc(x.cliente || '—')}</b>
+                    <div class="pc-meta">${esc(x.fecha)} ${esc((x.hora || '').slice(0, 5))} · ${esc(x.movUsuario || '—')} · mov ${esc(x.movId)}</div>
+                </div>
+                <span class="pc-status pc-${estado.toLowerCase()}">${estado}</span>
+            </div>
+            <table class="pc-table">
+                <thead><tr><th>Pres.</th><th>Un.</th><th>Precio actual</th><th>Total actual</th><th>Precio nuevo</th><th>Total nuevo</th></tr></thead>
+                <tbody>${filas}</tbody>
+            </table>
+            <div class="pc-totales">
+                <span class="qty-chip">Actual <b>${money(pc.totalAntes)}</b></span>
+                <span class="qty-chip">Nuevo <b>${money(pc.totalNuevo)}</b></span>
+                ${difTxt}
+                <span class="money-chip">Efe <b>${money(pagos.efectivo)}</b></span>
+                <span class="money-chip">Transf <b>${money(pagos.transferencia)}</b></span>
+            </div>
+            <div class="pc-actions">${acciones}</div>
+        </div>`;
+    }).join('');
+}
+
+$('cambiosReviewBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-pc-action]');
+    if (!btn) return;
+    const movId = btn.dataset.mov;
+    const accion = btn.dataset.pcAction;
+    const item = (sisData.cambios || []).find(x => x.movId === movId);
+    if (!item) return;
+    if (accion === 'rechazar') return rechazarCambioUI(item);
+    abrirModalCambio(item, accion === 'unica' ? 'UNICA_VEZ' : 'CLIENTE');
+});
+
+async function cargarComisionesAprobacion() {
+    try {
+        const snap = await getDoc(doc(db, 'configuracion', 'parametros'));
+        return VMCambios.normalizarComisiones(snap.exists() ? snap.data() : null);
+    } catch (e) {
+        console.warn('No se pudieron leer las comisiones:', e);
+        return VMCambios.normalizarComisiones(null);
+    }
+}
+
+function recargarArqueoPreservando() {
+    try {
+        sessionStorage.setItem('arqueo_restore', JSON.stringify({
+            chofer: choferActual,
+            real: $('realEfectivo').value,
+            obs: $('obsArqueo').value
+        }));
+    } catch (e) { /* sin sessionStorage */ }
+    window.location.reload();
+}
+
+async function rechazarCambioUI(item) {
+    const motivo = prompt('Motivo del rechazo (opcional):', '');
+    if (motivo === null) return;
+    if (!confirm(`¿Rechazar el cambio de precio de ${item.cliente}?\n\nLa venta sigue al precio actual y la diferencia queda a cargo del chofer.`)) return;
+
+    try {
+        toggleLoader(true, 'RECHAZANDO CAMBIO...');
+        await VMCambios.rechazarCambio({ db, doc, runTransaction, collection, serverTimestamp }, {
+            movId: item.movId,
+            usuario: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
+            motivo
+        });
+        toggleLoader(false);
+        showToast('Cambio de precio rechazado.', 'success');
+        recargarArqueoPreservando();
+    } catch (e) {
+        toggleLoader(false);
+        showToast('No se pudo rechazar: ' + (e.message || e), 'error');
+    }
+}
+
+// ---------------- Modal de aprobación de precio ----------------
+let pcEstado = null;
+
+async function abrirModalCambio(item, modo) {
+    const pc = item.pc || {};
+    pcEstado = { item, modo, target: num(item.totalObjetivo) };
+
+    $('pcModalTitle').textContent = modo === 'UNICA_VEZ' ? 'Aprobar solo esta venta' : 'Aprobar y actualizar cliente';
+    $('pcModalSub').textContent = modo === 'UNICA_VEZ'
+        ? 'La venta se corrige al precio nuevo, pero el cliente conserva su precio actual.'
+        : 'La venta se corrige y el cliente queda con el precio nuevo hasta el vencimiento indicado.';
+    $('pcVencBloque').style.display = modo === 'CLIENTE' ? 'block' : 'none';
+    $('pcVencimiento').value = '';
+
+    if (modo === 'CLIENTE' && pc.clienteId) {
+        try {
+            const snap = await getDoc(doc(db, 'clientes', pc.clienteId));
+            if (snap.exists()) {
+                const v = String(snap.data().vencimiento || '').trim();
+                if (v) $('pcVencimiento').value = v;
+            }
+        } catch (e) { /* se completa a mano */ }
+    }
+
+    const pagos = pc.pagos || {};
+    $('pcEfectivo').value = num(pagos.efectivo) || '';
+    $('pcTransferencia').value = num(pagos.transferencia) || '';
+
+    $('pcModalResumen').innerHTML = `
+        <div><span>Cliente</span><b>${esc(item.cliente || '')}</b></div>
+        <div><span>Precio actual</span><b>${money(pc.totalAntes)}</b></div>
+        <div><span>Precio nuevo</span><b>${money(pc.totalNuevo)}</b></div>
+        <div><span>Diferencia</span><b>${money(num(pc.diferencia))}</b></div>`;
+
+    $('pcModalError').classList.remove('show');
+    $('pcConfirmar').disabled = false;
+    actualizarModalCambio();
+    $('pcModal').classList.add('active');
+}
+
+function cerrarModalCambio() {
+    $('pcModal').classList.remove('active');
+    pcEstado = null;
+}
+
+function actualizarModalCambio() {
+    if (!pcEstado) return;
+    const ef = num($('pcEfectivo').value);
+    const tr = num($('pcTransferencia').value);
+    const suma = round2(ef + tr);
+    const target = num(pcEstado.target);
+    const dif = round2(suma - target);
+
+    $('pcTotalObjetivo').textContent = money(target);
+    $('pcSumaActual').textContent = money(suma);
+    $('pcDifPago').textContent = money(dif);
+    $('pcDifPago').style.color = Math.abs(dif) <= 0.5 ? 'var(--ok)' : 'var(--error)';
+    $('pcConfirmar').disabled = Math.abs(dif) > 0.5;
+}
+
+$('pcEfectivo').addEventListener('input', actualizarModalCambio);
+$('pcTransferencia').addEventListener('input', actualizarModalCambio);
+$('pcCancelar').addEventListener('click', cerrarModalCambio);
+
+$('pcVencimiento').addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').slice(0, 8);
+    if (v.length > 4) v = `${v.slice(0, 2)}/${v.slice(2, 4)}/${v.slice(4)}`;
+    else if (v.length > 2) v = `${v.slice(0, 2)}/${v.slice(2)}`;
+    e.target.value = v;
+});
+
+$('pcAuto').addEventListener('click', () => {
+    if (!pcEstado) return;
+    const target = num(pcEstado.target);
+    const ef0 = num($('pcEfectivo').value);
+    const tr0 = num($('pcTransferencia').value);
+    const base = ef0 + tr0;
+    let ef = target;
+    let tr = 0;
+    if (base > 0) {
+        ef = round2(target * ef0 / base);
+        tr = round2(target - ef);
+    }
+    $('pcEfectivo').value = ef || '';
+    $('pcTransferencia').value = tr || '';
+    actualizarModalCambio();
+});
+
+$('pcConfirmar').addEventListener('click', async () => {
+    if (!pcEstado) return;
+    const { item, modo, target } = pcEstado;
+    const ef = round2(num($('pcEfectivo').value));
+    const tr = round2(num($('pcTransferencia').value));
+    const venc = $('pcVencimiento').value.trim();
+
+    if (Math.abs(round2(ef + tr) - target) > 0.5) {
+        $('pcModalError').textContent = 'Efectivo + transferencia debe coincidir con el total nuevo.';
+        $('pcModalError').classList.add('show');
+        return;
+    }
+    if (modo === 'CLIENTE' && !VMCambios.vencimientoValido(venc)) {
+        $('pcModalError').textContent = 'Ingresá un vencimiento válido (dd/mm/aaaa), de hoy en adelante.';
+        $('pcModalError').classList.add('show');
+        return;
+    }
+
+    $('pcConfirmar').disabled = true;
+    toggleLoader(true, 'APROBANDO CAMBIO...');
+
+    try {
+        const comisiones = await cargarComisionesAprobacion();
+        const r = await VMCambios.aprobarCambio(
+            { db, doc, runTransaction, collection, serverTimestamp },
+            {
+                movId: item.movId,
+                modo,
+                vencimiento: venc,
+                efectivo: ef,
+                transferencia: tr,
+                usuario: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
+                comisiones
+            }
+        );
+        toggleLoader(false);
+        $('pcModal').classList.remove('active');
+        showToast(
+            r.comisionPagada
+                ? 'Precio aprobado. La comisión ya estaba pagada: revisala manualmente.'
+                : (modo === 'UNICA_VEZ'
+                    ? 'Precio aprobado solo para esta venta. El cliente conserva su precio.'
+                    : 'Precio aprobado, cliente actualizado y comisión recalculada.'),
+            r.comisionPagada ? 'warning' : 'success'
+        );
+        recargarArqueoPreservando();
+    } catch (e) {
+        toggleLoader(false);
+        $('pcConfirmar').disabled = false;
+        $('pcModalError').textContent = e.message || String(e);
+        $('pcModalError').classList.add('show');
+    }
+});
+
+$('pcModal').addEventListener('click', (e) => {
+    if (e.target.id === 'pcModal') cerrarModalCambio();
+});
+
+function renderRevisionGastos() {
+    const body = $('gastosReviewBody');
+    const info = $('gastosReviewInfo');
+    const dlRubros = $('listaRubrosGasto');
+    if (!body) return;
+
+    if (dlRubros) {
+        const rubros = Object.keys(catalogoCategorias || {}).sort((a, b) => a.localeCompare(b, 'es'));
+        dlRubros.innerHTML = rubros.map(r => `<option value="${esc(r)}"></option>`).join('');
+    }
+
+    const items = sisData.gastosRevision || [];
+    const pendientes = items.filter(x => x.estado === 'PENDIENTE').length;
+    if (info) {
+        info.textContent = items.length
+            ? `${items.length} gasto(s)${pendientes ? ` · ${pendientes} pendiente(s)` : ' · revisados'}`
+            : 'Sin gastos';
+    }
+
+    if (!items.length) {
+        body.innerHTML = '<div class="ventas-empty">Sin gastos para revisar.</div>';
+        return;
+    }
+
+    body.innerHTML = items.map(x => {
+        const estado = x.estado || 'PENDIENTE';
+        const clsEstado = estado.toLowerCase();
+        const subId = `sub_${String(x.movId || '').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+        const subcats = subrubrosDeRubro(x.rubro);
+        const subOptions = subcats.map(s => `<option value="${esc(s)}"></option>`).join('');
+        const detalle = x.detalle ?? x.motivoOriginal ?? '';
+        const bloqueado = estado === 'ELIMINADO';
+        const monto = x.montoAprobado ?? x.montoOriginal;
+        return `<div class="gasto-review-item ${clsEstado}" data-gasto-id="${esc(x.movId)}">
+            <div class="gr-head">
+                <div>
+                    <b>${esc(x.fecha)} ${esc((x.hora || '').slice(0, 5))}</b>
+                    <div class="gr-meta">${esc(x.chofer || '—')} · cargó: ${esc(x.movUsuario || '—')} · mov: ${esc(x.movId || '—')}${x.preclasificado ? ' · pre-clasificado' : ''}</div>
+                </div>
+                <span class="gr-status gr-${clsEstado}">${estado}</span>
+            </div>
+            <div class="gr-grid">
+                <label class="gr-full">Detalle final
+                    <textarea data-field="detalle" ${bloqueado ? 'disabled' : ''}>${esc(detalle)}</textarea>
+                </label>
+                <label>Monto original
+                    <input value="${esc(money(x.montoOriginal))}" readonly>
+                </label>
+                <label>Monto aprobado
+                    <input type="number" step="0.01" min="0" inputmode="decimal" data-field="montoAprobado" value="${esc(num(monto))}" ${bloqueado ? 'disabled' : ''}>
+                </label>
+                <label>Rubro
+                    <input list="listaRubrosGasto" data-field="rubro" value="${esc(x.rubro || '')}" ${bloqueado ? 'disabled' : ''} autocomplete="off">
+                </label>
+                <label>Subrubro
+                    <input list="${subId}" data-field="subrubro" value="${esc(x.subrubro || '')}" ${bloqueado ? 'disabled' : ''} autocomplete="off">
+                </label>
+            </div>
+            <datalist id="${subId}">${subOptions}</datalist>
+            <div class="gr-actions">
+                ${bloqueado
+                    ? `<button type="button" class="restaurar" data-action="restaurar">↩ Restaurar</button>`
+                    : `<button type="button" class="aprobar" data-action="aprobar">✓ Aprobar</button>
+                       <button type="button" class="eliminar" data-action="eliminar">🗑 Eliminar</button>`}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function subrubrosDeRubro(rubro) {
+    const key = Object.keys(catalogoCategorias || {}).find(k => String(k).trim().toLowerCase() === String(rubro || '').trim().toLowerCase());
+    if (!key) return [];
+    const subs = catalogoCategorias[key];
+    return Array.isArray(subs) ? [...subs].sort((a, b) => String(a).localeCompare(String(b), 'es')) : [];
+}
+
+function actualizarDatalistSubrubros(row, rubro) {
+    const list = row ? row.querySelector('datalist') : null;
+    if (!list) return;
+    list.innerHTML = subrubrosDeRubro(rubro).map(s => `<option value="${esc(s)}"></option>`).join('');
+}
+
+function leerGastoFila(row) {
+    const id = row.dataset.gastoId;
+    const item = (sisData.gastosRevision || []).find(x => x.movId === id);
+    if (!item) return null;
+    row.querySelectorAll('[data-field]').forEach(inp => {
+        const field = inp.dataset.field;
+        if (field === 'montoAprobado') item[field] = round2(num(inp.value));
+        else item[field] = String(inp.value || '').trim();
+    });
+    return item;
+}
+
+$('gastosReviewBody').addEventListener('input', (e) => {
+    const row = e.target.closest('.gasto-review-item');
+    if (!row) return;
+    const item = leerGastoFila(row);
+    if (!item) return;
+    if (e.target.dataset.field === 'rubro') actualizarDatalistSubrubros(row, item.rubro);
+    if (item.estado === 'APROBADO' || item.estado === 'AJUSTADO') {
+        item.estado = 'PENDIENTE';
+        const status = row.querySelector('.gr-status');
+        if (status) { status.textContent = 'PENDIENTE'; status.className = 'gr-status gr-pendiente'; }
+        row.classList.remove('aprobado', 'ajustado');
+        row.classList.add('pendiente');
+    }
+    const p = { detalle: item.detalle, montoAprobado: item.montoAprobado, rubro: item.rubro, subrubro: item.subrubro, estado: item.estado };
+    revisionGastos.set(item.movId, p);
+    actualizarTotalesDesdeRevision();
+});
+
+$('gastosReviewBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const row = btn.closest('.gasto-review-item');
+    if (!row) return;
+    const item = leerGastoFila(row);
+    if (!item) return;
+    const action = btn.dataset.action;
+
+    if (action === 'eliminar') {
+        const impacto = round2(item.montoAprobado);
+        if (!confirm(`¿Eliminar este gasto de ${money(impacto)}?\n\nEl efectivo esperado sube ${money(impacto)}. Si el chofer ya gastó ese dinero, el arqueo mostrará un faltante.`)) return;
+        item.estado = 'ELIMINADO';
+    } else if (action === 'restaurar') {
+        item.estado = 'PENDIENTE';
+    } else if (action === 'aprobar') {
+        if (!item.detalle) return showToast('Ingresá el detalle del gasto.', 'error');
+        if (!(item.montoAprobado > 0)) return showToast('El monto aprobado debe ser mayor a cero.', 'error');
+        if (!item.rubro) return showToast('Seleccioná o escribí el rubro.', 'error');
+        if (!item.subrubro) return showToast('Seleccioná o escribí el subrubro.', 'error');
+        item.estado = round2(item.montoAprobado) === round2(item.montoOriginal) ? 'APROBADO' : 'AJUSTADO';
+        agregarCategoriaMapa(catalogoCategorias, item.rubro, item.subrubro);
+    }
+
+    revisionGastos.set(item.movId, {
+        detalle: item.detalle,
+        montoAprobado: item.montoAprobado,
+        rubro: item.rubro,
+        subrubro: item.subrubro,
+        estado: item.estado
+    });
+    recalcular();
+});
+
+function renderVentas() {
+    const cont = $('ventasBody');
+    const info = $('ventasInfo');
+    const resumen = $('ventasResumen');
+    if (!cont) return;
+
+    const ventas = sisData.ventas || [];
+    if (!ventas.length) {
+        if (info) info.textContent = '0 movimientos';
+        if (resumen) resumen.innerHTML = '';
+        cont.innerHTML = '<div class="ventas-empty">Seleccione un chofer y al menos un día.</div>';
+        return;
+    }
+
+    const total = ventas.reduce((a, v) => a + v.total, 0);
+    const totalEfe = ventas.reduce((a, v) => a + v.efe, 0);
+    const totalTra = ventas.reduce((a, v) => a + v.tra, 0);
+
+    if (info) info.textContent = `${ventas.length} movimiento(s)`;
+    if (resumen) {
+        resumen.innerHTML = `
+            <span class="qty-chip">10 kg <b>${fq(sisData.g10)}</b></span>
+            <span class="qty-chip">15 kg <b>${fq(sisData.g15)}</b></span>
+            <span class="qty-chip">45 kg <b>${fq(sisData.g45)}</b></span>
+            <span class="money-chip total">Total <b>${money(total)}</b></span>
+            <span class="money-chip">Efe <b>${money(totalEfe)}</b></span>
+            <span class="money-chip">Transf <b>${money(totalTra)}</b></span>`;
+    }
+
+    cont.innerHTML = ventas.map(v => {
+        const url = `treeview.html?k=${encodeURIComponent(k || '')}&fecha=${encodeURIComponent(v.fecha)}&mov=${encodeURIComponent(v.id)}`;
+        const fechaHora = [v.fecha, v.hora ? v.hora.slice(0, 5) : ''].filter(Boolean).join(' ');
+        const clienteTxt = v.esGasto && String(v.cliente).toUpperCase() === 'GASTO'
+            ? ''
+            : `<b>${esc(v.cliente)}</b>`;
+        return `<div class="venta-item ${v.esGasto ? 'gasto' : ''}">
+            <div class="venta-top">
+                <div class="venta-cliente">
+                    ${clienteTxt}
+                    ${v.esGasto ? '<span class="gasto-chip">GASTO</span>' : ''}
+                    <span class="venta-fecha">${esc(fechaHora)}</span>
+                </div>
+                <div class="venta-total ${v.total < 0 ? 'neg' : ''}">${money(v.total)}</div>
+            </div>
+            <div class="venta-meta">
+                <span class="qty-chip">10 kg <b>${fq(v.c10)}</b></span>
+                <span class="qty-chip">15 kg <b>${fq(v.c15)}</b></span>
+                <span class="qty-chip">45 kg <b>${fq(v.c45)}</b></span>
+                <span class="money-chip">Efe <b>${money(v.efe)}</b></span>
+                <span class="money-chip">Transf <b>${money(v.tra)}</b></span>
+                <a class="btn-modificar" href="${url}" target="_blank" rel="noopener">✏️ Modificar</a>
+            </div>
+        </div>`;
+    }).join('');
+}
 
 function actualizarDiferencia() {
-    const realE = Number(document.getElementById('realEfectivo').value) || 0;
-    const diffTotal = realE - sisData.total;
+    const realRaw = $('realEfectivo').value;
+    const real = realRaw === '' ? 0 : num(realRaw);
+    const diff = round2(real - sisData.total);
 
-    const box = document.getElementById('resultBox');
-    const msg = document.getElementById('resultMsg');
-    const val = document.getElementById('resultDiff');
+    const box = $('resultBox');
+    const msg = $('resultMsg');
+    const val = $('resultDiff');
 
-    val.textContent = `$ ${diffTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+    box.style.borderColor = '';
+    box.style.color = '';
+    val.textContent = money(diff, 2);
 
-    if (Math.abs(diffTotal) <= 50) { 
-        box.className = "result-box status-ok"; msg.textContent = "✅ CAJA BALANCEADA"; hayDiferencia = false;
-    } else if (diffTotal < 0) {
-        box.className = "result-box status-error"; msg.textContent = `🛑 FALTANTE DE DINERO`; hayDiferencia = true;
+    if (realRaw === '') {
+        box.className = 'result-box status-neutral';
+        msg.textContent = 'Ingrese efectivo para comparar';
+        hayDiferencia = false;
+    } else if (diff === 0) {
+        box.className = 'result-box status-ok';
+        msg.textContent = '✅ CAJA BALANCEADA';
+        hayDiferencia = false;
+    } else if (diff < 0) {
+        box.className = 'result-box status-error';
+        msg.textContent = '🛑 FALTANTE DE DINERO';
+        hayDiferencia = true;
     } else {
-        box.className = "result-box status-error"; msg.textContent = `⚠️ SOBRANTE DE DINERO`; 
-        box.style.borderColor = "var(--accent)"; box.style.color = "var(--accent)"; hayDiferencia = true;
+        box.className = 'result-box status-error';
+        box.style.borderColor = 'var(--accent)';
+        box.style.color = 'var(--accent)';
+        msg.textContent = '⚠️ SOBRANTE DE DINERO';
+        hayDiferencia = true;
     }
+
     validarCierre();
 }
 
 function validarCierre() {
-    const btn = document.getElementById('btnCerrarCaja');
-    const txtObs = document.getElementById('obsArqueo');
-    const lblObs = document.getElementById('lblObs');
-    const obs = txtObs.value.trim();
-    
-    const viajesActivos = viajesDelChoferActual.filter(v => v.seleccionado);
-    if(viajesActivos.length === 0) {
+    const btn = $('btnCerrarCaja');
+    const cant = seleccionados.size;
+    const pendientes = (sisData.gastosRevision || []).filter(x => x.estado === 'PENDIENTE').length;
+
+    if (!choferActual || cant === 0) {
         btn.disabled = true;
-        btn.textContent = "DEBE SELECCIONAR AL MENOS UN VIAJE";
+        btn.textContent = 'DEBE SELECCIONAR AL MENOS UN DÍA';
         return;
     }
 
-    const realE = document.getElementById('realEfectivo').value;
-    if (realE === '') { btn.disabled = true; return; }
+    if (pendientes > 0) {
+        btn.disabled = true;
+        btn.textContent = `REVISE ${pendientes} GASTO${pendientes > 1 ? 'S' : ''} PENDIENTE${pendientes > 1 ? 'S' : ''}`;
+        return;
+    }
 
-    if (hayDiferencia) {
-        lblObs.classList.add('required-label'); txtObs.classList.add('required-field');
-        txtObs.placeholder = "⚠️ EXISTE UNA DIFERENCIA. DEBE JUSTIFICAR EL MOTIVO AQUÍ.";
-        
-        if (obs.length < 5) { btn.disabled = true; btn.textContent = "JUSTIFIQUE LA DIFERENCIA"; } 
-        else { btn.disabled = false; btn.textContent = `REGISTRAR CIERRE (${viajesActivos.length} Viajes)`; }
-    } else {
-        lblObs.classList.remove('required-label'); txtObs.classList.remove('required-field');
-        txtObs.placeholder = "Observaciones (Opcional)";
-        btn.disabled = false; btn.textContent = `REGISTRAR CIERRE Y GUARDAR (${viajesActivos.length} Viajes)`;
+    const cambiosPendientes = (sisData.cambios || []).filter(x => String(x.pc?.estado || '').toUpperCase() === 'PENDIENTE').length;
+    if (cambiosPendientes > 0) {
+        btn.disabled = true;
+        btn.textContent = `RESUELVA ${cambiosPendientes} CAMBIO${cambiosPendientes > 1 ? 'S' : ''} DE PRECIO`;
+        return;
+    }
+
+    if ($('realEfectivo').value === '') {
+        btn.disabled = true;
+        btn.textContent = 'INGRESE EL EFECTIVO REAL';
+        return;
+    }
+
+    $('lblObs').classList.remove('required-label');
+    $('obsArqueo').classList.remove('required-field');
+    $('obsArqueo').placeholder = 'Observaciones (Opcional)';
+
+    btn.disabled = false;
+    btn.textContent = hayDiferencia
+        ? `REGISTRAR CIERRE CON DIFERENCIA (${cant} DÍA${cant > 1 ? 'S' : ''})`
+        : `REGISTRAR CIERRE Y GUARDAR (${cant} DÍA${cant > 1 ? 'S' : ''})`;
+}
+
+$('realEfectivo').oninput = actualizarDiferencia;
+$('obsArqueo').oninput = validarCierre;
+
+$('selPeriodo').onchange = () => {
+    if (choferActual) {
+        choferActual = '';
+        seleccionados.clear();
+        $('realEfectivo').value = '';
+        $('obsArqueo').value = '';
+    }
+    cargarDatos();
+};
+
+// ---------------- Guardado ----------------
+function mostrarCierreExitoso(datos) {
+    const { idCierre, chofer, realTotal, realTransf, difTotal, dias, movs, ingreso, gastos } = datos;
+    $('successCierreId').textContent = idCierre;
+    $('successChofer').textContent = chofer || '—';
+    $('successIngreso').textContent = money(ingreso || 0, 2);
+    $('successGastos').textContent = money(gastos || 0, 2);
+    $('successReal').textContent = money(realTotal, 2);
+    $('successRealTransf').textContent = money(realTransf, 2);
+    $('successDias').textContent = `${dias} / ${movs}`;
+
+    const dif = $('successDif');
+    dif.textContent = money(difTotal, 2);
+    dif.style.color = Math.abs(difTotal) <= 0.01 ? 'var(--ok)' : 'var(--error)';
+
+    $('successFinLink').href =
+        `controlfinanzas.html?k=${encodeURIComponent(k || '')}&arqueo=${encodeURIComponent(idCierre)}`;
+
+    $('successModal').classList.add('active');
+}
+
+function cerrarSuccessModal() {
+    $('successModal').classList.remove('active');
+}
+
+$('successClose').onclick = () => {
+    cerrarSuccessModal();
+    // Al finalizar un cierre se recarga esta misma pantalla (no se sale a inicio).
+    window.location.reload();
+};
+
+$('successCopy').onclick = async () => {
+    const id = $('successCierreId').textContent || '';
+    try {
+        await navigator.clipboard.writeText(id);
+        showToast('ID copiado.', 'success');
+    } catch (e) {
+        showToast('No se pudo copiar el ID.', 'error');
+    }
+};
+
+$('successModal').addEventListener('click', (e) => {
+    if (e.target.id === 'successModal') {
+        cerrarSuccessModal();
+        window.location.reload();
+    }
+});
+
+// Reparte el efectivo real informado entre los días seleccionados sin generar
+// valores negativos. La suma siempre coincide con el total ingresado, que es
+// lo que se concilia contra confinanzas.
+function repartirProporcional(seleccion, realTotal, baseFn) {
+    const bases = seleccion.map(g => Math.max(0, round2(baseFn(g))));
+    const baseTotal = round2(bases.reduce((a, b) => a + b, 0));
+    const total = round2(realTotal);
+    let restante = total;
+
+    return seleccion.map((g, i) => {
+        if (i === seleccion.length - 1) return round2(restante);
+
+        let parte = baseTotal > 0 ? round2(total * bases[i] / baseTotal) : 0;
+        parte = Math.min(Math.max(0, parte), Math.max(0, restante));
+        restante = round2(restante - parte);
+        return parte;
+    });
+}
+
+function agregarCategoriaMapa(map, rubro, subrubro) {
+    const rubroTxt = String(rubro || '').trim();
+    const subTxt = String(subrubro || '').trim();
+    if (!rubroTxt || !subTxt) return;
+    const key = Object.keys(map).find(k => String(k).trim().toLowerCase() === rubroTxt.toLowerCase()) || rubroTxt;
+    const subs = Array.isArray(map[key]) ? map[key].slice() : [];
+    if (!subs.some(s => String(s).trim().toLowerCase() === subTxt.toLowerCase())) subs.push(subTxt);
+    map[key] = subs.sort((a, b) => String(a).localeCompare(String(b), 'es'));
+}
+
+async function prepararCatalogoCategorias(items) {
+    const ref = doc(db, 'configuracion', 'categorias_finanzas');
+    let map = { ...(catalogoCategorias || {}) };
+    try {
+        const snap = await getDoc(ref);
+        if (snap.exists()) map = { ...(snap.data().rubros || {}) };
+    } catch (e) {
+        console.warn('No se pudo leer el catálogo de categorías:', e);
+    }
+    (items || []).forEach(x => {
+        if (x.estado === 'ELIMINADO') return;
+        agregarCategoriaMapa(map, x.rubro, x.subrubro);
+    });
+    return map;
+}
+
+async function guardarCatalogoCategorias(map) {
+    try {
+        const ref = doc(db, 'configuracion', 'categorias_finanzas');
+        const b = writeBatch(db);
+        b.set(ref, { rubros: map }, { merge: true });
+        await b.commit();
+    } catch (e) {
+        console.warn('No se pudo guardar el catálogo de categorías:', e);
     }
 }
 
-document.getElementById('btnCerrarCaja').onclick = async () => {
-    const choferTarget = document.getElementById('selChofer').value;
-    const viajesActivos = viajesDelChoferActual.filter(v => v.seleccionado);
-    
-    if(viajesActivos.length === 0) return showToast("Seleccione al menos un viaje.", "error");
-    if(!confirm(`¿Confirmar cierre consolidado para ${choferTarget} (${viajesActivos.length} salidas seleccionadas)?`)) return;
+$('btnCerrarCaja').onclick = async () => {
+    const c = gruposPorChofer.get(choferActual);
+    if (!c) return showToast('Seleccione un chofer.', 'error');
 
-    const btn = document.getElementById('btnCerrarCaja');
-    btn.disabled = true; 
-    
-    toggleLoader(true, "PROCESANDO CIERRE MULTIPLE...");
+    const seleccion = c.grupos
+        .filter(g => seleccionados.has(g.key))
+        .sort((a, b) => parseFecha(a.fecha) - parseFecha(b.fecha));
 
-    // PREPARAMOS EL PAQUETE JSON PARA MANDARLE AL BACKEND
-    const payload = {
-        action: 'savearqueo',
-        k: k,
-        // --> INYECCIÓN DE USUARIO AL GUARDAR <--
-        usuario: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
-        chofer: choferTarget,
-        sisEfectivo: sisData.efectivo,
-        sisTransf: sisData.transf,
-        sisGastos: sisData.gastos,
-        realEfectivo: Number(document.getElementById('realEfectivo').value) || 0,
-        observaciones: document.getElementById('obsArqueo').value,
-        hayDiferencia: hayDiferencia,
-        viajesAgrupados: JSON.stringify(viajesActivos)
-    };
+    if (seleccion.length === 0) return showToast('Seleccione al menos un día.', 'error');
 
-    const fd = new FormData();
-    for(let key in payload) fd.append(key, payload[key]);
-    
-    // --> INYECCIÓN DE API KEY <--
-    fd.append('api_key', API_KEY);
+    const pendientes = (sisData.gastosRevision || []).filter(x => x.estado === 'PENDIENTE').length;
+    if (pendientes > 0) return showToast(`Revise ${pendientes} gasto(s) pendiente(s) antes de cerrar.`, 'error');
+
+    const cambiosPendientes = (sisData.cambios || []).filter(x => String(x.pc?.estado || '').toUpperCase() === 'PENDIENTE').length;
+    if (cambiosPendientes > 0) return showToast(`Resuelva ${cambiosPendientes} cambio(s) de precio antes de cerrar: después del arqueo ya no se pueden modificar.`, 'error');
+
+    const realRaw = $('realEfectivo').value;
+    if (realRaw === '') return showToast('Ingrese el efectivo real.', 'error');
+
+    const realTotal = num(realRaw);
+    if (realTotal < 0) return showToast('El efectivo real no puede ser negativo.', 'error');
+
+    const obs = $('obsArqueo').value.trim();
+    const review = sisData.gastosRevision || [];
+    const diasData = seleccion.map(g => {
+        const idsGasto = new Set((g.detalle || []).filter(v => v.gasto > 0).map(v => v.id));
+        const gastosDia = review.filter(x => idsGasto.has(x.movId));
+        const aprobadosDia = gastosDia.filter(x => x.estado === 'APROBADO' || x.estado === 'AJUSTADO');
+        const eliminadosDia = gastosDia.filter(x => x.estado === 'ELIMINADO');
+        const elimSet = new Set(eliminadosDia.filter(x => x.esGastoPuro).map(x => x.movId));
+        const movsActivos = g.movs.filter(id => !elimSet.has(id));
+        const gastosAprobadosTotal = round2(aprobadosDia.reduce((a, x) => a + round2(x.montoAprobado), 0));
+        const gastosOriginalTotal = round2(gastosDia.reduce((a, x) => a + round2(x.montoOriginal), 0));
+        const teorico = round2(g.efectivo - gastosAprobadosTotal);
+        return { g, gastosDia, aprobadosDia, eliminadosDia, movsActivos, gastosAprobadosTotal, gastosOriginalTotal, teorico };
+    });
+
+    const totalEsperado = round2(diasData.reduce((a, x) => a + x.teorico, 0));
+    const difTotal = round2(realTotal - totalEsperado);
+    const realTransfTotal = round2(sisData.transf);
+
+    if (!navigator.onLine) return showToast('⛔ Necesitás internet para registrar el cierre.', 'error');
+
+    const totalOps = seleccion.length
+        + diasData.reduce((a, x) => a + x.movsActivos.length, 0)
+        + diasData.reduce((a, x) => a + x.aprobadosDia.length, 0)
+        + diasData.reduce((a, x) => a + x.eliminadosDia.filter(y => y.esGastoPuro).length, 0) * 2
+        + 5;
+    if (totalOps > MAX_OPERACIONES_BATCH) {
+        return showToast('Hay demasiados movimientos para un solo cierre. Seleccione menos días.', 'error');
+    }
+
+    if (!confirm(
+        `¿Confirmar cierre para ${c.nombre} (${seleccion.length} día/s seleccionados)?\n\n` +
+        `Venta efectivo bruto: ${money(sisData.efectivo)}\n` +
+        `Gastos aprobados: ${money(sisData.gastosAprobados)}\n` +
+        `Efectivo real: ${money(realTotal)} (diferencia ${money(difTotal)})\n` +
+        `Transferencias informativas: ${money(realTransfTotal)}`
+    )) return;
+
+    const btn = $('btnCerrarCaja');
+    btn.disabled = true;
+    toggleLoader(true, 'PROCESANDO CIERRE...');
 
     try {
-        const r = await fetch(API, { method: 'POST', body: fd });
-        const res = await r.json();
-        
-        if(res.status === 'success') {
-            toggleLoader(true, "¡CIERRES REGISTRADOS EXITOSAMENTE!", true);
-            setTimeout(() => { window.location.replace(`inicio.html?k=${k}`); }, 1500);
-        } else { throw new Error(res.message); }
-    } catch(e) { 
-        toggleLoader(false); showToast("Error de red: " + e.message, "error"); 
-        btn.disabled = false; btn.textContent = "REINTENTAR";
+        const ahora = new Date();
+        const fechaISO = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+        const hora = ahora.toLocaleTimeString('es-AR', { hour12: false });
+        const idCierre = `ARQ-${ahora.getFullYear()}${String(ahora.getMonth() + 1).padStart(2, '0')}${String(ahora.getDate()).padStart(2, '0')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+        const auditor = sessionStorage.getItem('usuarioActivo') || 'SISTEMA';
+        const nowMs = Date.now();
+
+        const nuevoCatalogo = await prepararCatalogoCategorias(review);
+        const batch = writeBatch(db);
+        const movUpdates = new Map();
+        const movsContados = new Set();
+        const reparto = repartirProporcional(seleccion, realTotal, g => {
+            const d = diasData.find(x => x.g === g);
+            return d ? Math.max(0, d.g.efectivo - d.gastosAprobadosTotal) : 0;
+        });
+
+        diasData.forEach((d, i) => {
+            const realDia = reparto[i];
+            const difDia = round2(realDia - d.teorico);
+            const realDiaTransf = round2(d.g.transf);
+            const difDiaTransf = 0;
+
+            const gastosDetalle = d.gastosDia.map(x => ({
+                movId: x.movId,
+                fecha: x.fecha,
+                hora: x.hora,
+                chofer: x.chofer,
+                choferUsuario: x.choferUsuario,
+                movUsuario: x.movUsuario,
+                motivoOriginal: x.motivoOriginal,
+                detalle: x.detalle,
+                montoOriginal: round2(x.montoOriginal),
+                montoAprobado: round2(x.montoAprobado),
+                rubro: x.rubro,
+                subrubro: x.subrubro,
+                estado: x.estado,
+                esGastoPuro: !!x.esGastoPuro
+            }));
+
+            batch.set(doc(collection(db, 'arqueos')), {
+                idCierre,
+                fecha: d.g.fecha,
+                hora,
+                chofer: d.g.nombre,
+                choferUsuario: d.g.usuario,
+                auditor,
+                sisEfectivo: round2(d.g.efectivo),
+                sisTransf: round2(d.g.transf),
+                sisGastos: round2(d.gastosAprobadosTotal),
+                sisGastosOriginal: round2(d.gastosOriginalTotal),
+                sisTotal: d.teorico,
+                realEfectivo: realDia,
+                realTransf: realDiaTransf,
+                diferencia: difDia,
+                diferenciaTransf: difDiaTransf,
+                observaciones: obs,
+                cantidadMovimientos: d.movsActivos.length,
+                movimientos: d.movsActivos,
+                gastosDetalle,
+                gastosEliminados: d.eliminadosDia.length,
+                origen: 'ARQUEO',
+                creado: serverTimestamp(),
+                timestampMs: nowMs
+            });
+
+            d.movsActivos.forEach(idMov => {
+                movUpdates.set(idMov, {
+                    ...(movUpdates.get(idMov) || {}),
+                    ARQUEO_ID: idCierre,
+                    ARQUEO_FECHA: d.g.fecha,
+                    ARQUEO_TS: nowMs
+                });
+                movsContados.add(idMov);
+            });
+
+            d.aprobadosDia.forEach(x => {
+                const u = movUpdates.get(x.movId) || {};
+                if (String(x.detalle || '') !== String(x.motivoOriginal || '')) {
+                    u.G = x.detalle;
+                    if (x.esGastoPuro) u.C = x.detalle;
+                }
+                if (round2(x.montoAprobado) !== round2(x.montoOriginal)) u.GASTO_TOTAL = round2(x.montoAprobado);
+                u.ARQUEO_GASTO_REVISADO = true;
+                u.ARQUEO_GASTO_ESTADO = x.estado;
+                movUpdates.set(x.movId, u);
+            });
+
+            d.eliminadosDia.forEach(x => {
+                if (x.esGastoPuro) {
+                    batch.set(doc(db, 'papelera_movimientos', x.movId), {
+                        ...(x.raw || {}),
+                        _eliminado: {
+                            por: auditor,
+                            motivo: `Eliminado en arqueo ${idCierre}`,
+                            fecha_hora: serverTimestamp(),
+                            pinTipo: 'ARQUEO'
+                        }
+                    });
+                    batch.delete(doc(db, 'movimientos', x.movId));
+                } else {
+                    const u = movUpdates.get(x.movId) || {};
+                    u.GASTO_TOTAL = 0;
+                    u.G = x.detalle || x.motivoOriginal || '';
+                    u.ARQUEO_GASTO_REVISADO = true;
+                    u.ARQUEO_GASTO_ESTADO = 'ELIMINADO';
+                    movUpdates.set(x.movId, u);
+                }
+            });
+        });
+
+        movUpdates.forEach((updates, idMov) => {
+            batch.update(doc(db, 'movimientos', idMov), updates);
+        });
+
+        const detalleDias = diasData.map(d => `${d.g.fecha}: Total ${money(d.g.efectivo + d.g.transf)} | Efectivo ${money(d.g.efectivo)} | Transferencia ${money(d.g.transf)}`).join(' | ');
+        const detalleIngreso = `Cierre ${idCierre} | Chofer: ${plain(c.nombre)} | ${detalleDias} | Transferencias informativas (se registran desde Control de Transferencias): ${money(realTransfTotal)}`;
+
+        batch.set(doc(db, 'confinanzas', idCierre), {
+            id: idCierre,
+            idCierre,
+            fecha: fechaISO,
+            hora,
+            rubro: 'GAS',
+            subrubro: 'ARQUEO DE VENTA',
+            detalle: detalleIngreso,
+            monto: round2(sisData.efectivo),
+            chofer: plain(c.nombre),
+            choferUsuario: c.usuario,
+            auditor,
+            usuario: auditor,
+            tipo: 'INGRESO',
+            origen: 'ARQUEO',
+            referencia: idCierre,
+            arqueoDias: seleccion.length,
+            arqueoMovimientos: movsContados.size,
+            arqueoSisEfectivo: round2(sisData.efectivo),
+            arqueoSisTransf: round2(sisData.transf),
+            arqueoSisGastos: round2(sisData.gastosAprobados),
+            arqueoSisTotal: totalEsperado,
+            arqueoRealTransf: realTransfTotal,
+            arqueoDiferencia: difTotal,
+            arqueoDiferenciaTransf: 0,
+            arqueoGastosAprobados: round2(sisData.gastosAprobados),
+            arqueoGastosOriginal: round2(sisData.gastosOriginal),
+            arqueoDiasDetalle: diasData.map(d => ({
+                fecha: d.g.fecha,
+                total: round2(d.g.efectivo + d.g.transf),
+                efectivo: round2(d.g.efectivo),
+                transferencia: round2(d.g.transf),
+                gastosAprobados: d.gastosAprobadosTotal,
+                gastosOriginal: d.gastosOriginalTotal,
+                cantidadMovimientos: d.movsActivos.length
+            })),
+            arqueoObservaciones: plain(obs),
+            arqueoFechaDesde: seleccion[0]?.fecha || '',
+            arqueoFechaHasta: seleccion[seleccion.length - 1]?.fecha || '',
+            timestamp: serverTimestamp(),
+            timestampMs: nowMs
+        });
+
+        const aprobados = review.filter(x => x.estado === 'APROBADO' || x.estado === 'AJUSTADO');
+        aprobados.forEach((x, i) => {
+            const finId = `${idCierre}-G${i + 1}`;
+            batch.set(doc(db, 'confinanzas', finId), {
+                id: finId,
+                idCierre,
+                referencia: idCierre,
+                fecha: fechaISO,
+                hora,
+                rubro: x.rubro,
+                subrubro: x.subrubro,
+                detalle: `${x.detalle} | Chofer: ${plain(x.chofer)} | Cierre: ${idCierre} | Fecha gasto: ${x.fecha} | Mov: ${x.movId}`,
+                monto: round2(x.montoAprobado),
+                tipo: 'EGRESO',
+                origen: 'ARQUEO_GASTO',
+                movimientoId: x.movId,
+                chofer: plain(x.chofer),
+                choferUsuario: x.choferUsuario,
+                movimientoUsuario: x.movUsuario,
+                usuario: auditor,
+                montoOriginal: round2(x.montoOriginal),
+                montoAprobado: round2(x.montoAprobado),
+                estadoGasto: x.estado,
+                fechaGasto: x.fecha,
+                pagos: { efectivo: round2(x.montoAprobado), depositos: [], transferencias: [] },
+                timestamp: serverTimestamp(),
+                timestampMs: nowMs
+            });
+        });
+
+        if (round2(difTotal) !== 0) {
+            const difId = `${idCierre}-DIF`;
+            batch.set(doc(db, 'confinanzas', difId), {
+                id: difId,
+                idCierre,
+                referencia: idCierre,
+                fecha: fechaISO,
+                hora,
+                rubro: 'GAS',
+                subrubro: 'DIFERENCIA DE CAJA',
+                detalle: `${difTotal < 0 ? 'Faltante' : 'Sobrante'} de caja | Chofer: ${plain(c.nombre)} | Cierre: ${idCierre} | Efectivo real: ${money(realTotal)} | Esperado: ${money(totalEsperado)}${obs ? ` | Obs: ${plain(obs)}` : ''}`,
+                monto: Math.abs(difTotal),
+                tipo: difTotal < 0 ? 'EGRESO' : 'INGRESO',
+                origen: 'ARQUEO_DIFERENCIA',
+                chofer: plain(c.nombre),
+                choferUsuario: c.usuario,
+                usuario: auditor,
+                tipoDiferencia: difTotal < 0 ? 'FALTANTE' : 'SOBRANTE',
+                observaciones: plain(obs),
+                timestamp: serverTimestamp(),
+                timestampMs: nowMs
+            });
+        }
+
+        batch.set(doc(collection(db, 'auditoria')), {
+            tipo: 'ARQUEO_CIERRE',
+            idCierre,
+            usuario: auditor,
+            chofer: plain(c.nombre),
+            choferUsuario: c.usuario,
+            cambios: review.map(x => ({
+                movId: x.movId,
+                estado: x.estado,
+                antes: { detalle: x.motivoOriginal, monto: round2(x.montoOriginal) },
+                despues: { detalle: x.detalle, monto: round2(x.montoAprobado), rubro: x.rubro, subrubro: x.subrubro }
+            })),
+            fecha_hora: serverTimestamp()
+        });
+
+        if (Math.abs(difTotal) > 50) {
+            batch.set(doc(collection(db, 'alarmas')), {
+                tipo: difTotal < 0 ? 'FALTANTE_CAJA' : 'SOBRANTE_CAJA',
+                descripcion: `Arqueo ${idCierre}. Chofer: ${plain(c.nombre)}. Diferencia efectivo: ${money(difTotal)}. Obs: ${plain(obs)}`,
+                usuario: auditor,
+                pendiente: true,
+                fecha_hora: serverTimestamp()
+            });
+        }
+
+        await batch.commit();
+        await guardarCatalogoCategorias(nuevoCatalogo);
+        catalogoCategorias = nuevoCatalogo;
+
+        toggleLoader(false);
+        mostrarCierreExitoso({
+            idCierre,
+            chofer: c.nombre,
+            realTotal,
+            realTransf: realTransfTotal,
+            difTotal,
+            dias: seleccion.length,
+            movs: movsContados.size,
+            ingreso: round2(sisData.efectivo),
+            gastos: round2(sisData.gastosAprobados)
+        });
+    } catch (e) {
+        console.error(e);
+        toggleLoader(false);
+        showToast('Error al guardar el cierre: ' + (e.message || 'intente nuevamente'), 'error');
+        btn.disabled = false;
     }
 };
-</script>
 
-<div id="capaMantenimiento" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(6,10,16,0.98); z-index:99999; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#fff; font-family:'Syne', sans-serif;">
-  <div style="font-size:40px; margin-bottom:20px;">🛠️</div>
-  <h2 style="color:var(--accent); letter-spacing:2px;">VENTANA DE MANTENIMIENTO</h2>
-  <p style="max-width:400px; color:var(--text-muted); font-family:'Inter', sans-serif; margin-top:10px;">
-    Estamos procesando los cierres y auditorías del día. <br>
-    El sistema volverá a estar operativo a las <b>00:06 AM</b>.
-  </p>
-  <div style="margin-top:30px; padding:10px 20px; border:1px solid var(--glass-border); border-radius:4px; font-size:12px; color:var(--accent);">
-    AGUARDE UN MOMENTO...
-  </div>
-</div>
 
-<script>
-  function controlPatovica() {
-    const ahora = new Date();
-    const hora = ahora.getHours();
-    const min = ahora.getMinutes();
-    const capa = document.getElementById('capaMantenimiento');
-    const estaEnBloqueo = (hora === 23 && min >= 45) || (hora === 0 && min <= 5);
-    if (estaEnBloqueo) {
-      capa.style.display = 'flex';
-      document.onkeydown = function (e) { return false; };
-    } else {
-      capa.style.display = 'none';
-      document.onkeydown = null;
-    }
-  }
-  controlPatovica();
-  setInterval(controlPatovica, 300000);
 </script>
 </body>
 </html>

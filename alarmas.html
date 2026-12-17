@@ -47,8 +47,7 @@
     background-attachment: fixed;
     color: var(--text-primary);
     min-height: 100vh;
-    opacity: 0;
-    transition: opacity 0.5s ease, background-color 0.3s ease, color 0.3s ease;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   body.light-mode {
@@ -140,8 +139,19 @@
   .loading-text { color: var(--accent); font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; transition: color 0.3s; }
   .loading-text.success-mode { color: var(--chip-ok); }
 </style>
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
+  <script>
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
+  </script>
+
 
   <script>
     if (localStorage.getItem('vm_theme') === 'light') {
@@ -241,7 +251,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, query, orderBy, limit, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -256,21 +266,8 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 const API = "https://script.google.com/macros/s/AKfycbzi1x000HsPSQsWgz65jYWDWZI3cNQoKhoU5XCKagYcqs4en-d1YzO2sbnmzWlLIa9Vvw/exec";
-const TIMEOUT_SESION = 300000; 
 
-// CONFIGURACIÓN DE TEMA CLARO/OSCURO
-window.toggleTheme = function() {
-  const isLight = document.body.classList.toggle('light-mode');
-  const btn = document.getElementById('btnTheme');
-  if (isLight) {
-      localStorage.setItem('vm_theme', 'light');
-      btn.textContent = '☀️';
-  } else {
-      localStorage.setItem('vm_theme', 'dark');
-      btn.textContent = '🌙';
-  }
-};
-document.getElementById('btnTheme').textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+window.toggleTheme = function() { VM.alternarTema(); };
 
 function showToast(msg, type = 'info') {
     const container = document.getElementById('toast-container');
@@ -292,14 +289,10 @@ function toggleLoader(show, text = 'CARGANDO...', isSuccess = false) {
     if (show) overlay.classList.add('active'); else overlay.classList.remove('active');
 }
 
-window.addEventListener('pageshow', (e) => { if (e.persisted || (window.performance && window.performance.navigation.type === 2)) window.location.reload(); });
-
 const params = new URLSearchParams(window.location.search);
-let k = params.get('k') || params.get('token');
+let k = params.get('k') || params.get('token') || sessionStorage.getItem('k') || sessionStorage.getItem('vm_token') || '';
 
-if (!k) k = sessionStorage.getItem('k');
-
-function expulsar() { sessionStorage.clear(); window.location.replace('inicio.html'); }
+function expulsar() { VM.expulsar(); }
 if (!k) { expulsar(); } 
 else { 
     sessionStorage.setItem('k', k);
@@ -312,17 +305,10 @@ async function validarSesionFirebase() {
         document.body.style.opacity = 1;
         toggleLoader(true, "VERIFICANDO SESIÓN...");
         
-        const docRef = doc(db, "tokens", k);
-        const docSnap = await getDoc(docRef);
-        
-        if (!docSnap.exists()) {
-            throw new Error("Sesión inválida en base de datos.");
-        }
-        
-        const tokenData = docSnap.data();
-        if (tokenData.expira && Date.now() > tokenData.expira) {
-            throw new Error("La sesión ha expirado.");
-        }
+        const tokenData = await VM.validarToken(k);
+        if (!tokenData) throw new Error("Sesión inválida en base de datos.");
+        sessionStorage.setItem('usuarioActivo', tokenData.usuario || 'SISTEMA');
+        VM.iniciarSesion(k);
 
         window.load(); 
     } catch (e) { 
@@ -331,25 +317,24 @@ async function validarSesionFirebase() {
     }
 }
 
-let tIdle;
-function resetTimer() { clearTimeout(tIdle); tIdle = setTimeout(expulsar, TIMEOUT_SESION); }
-['click','mousemove','keydown','touchstart'].forEach(ev => document.addEventListener(ev, resetTimer));
-resetTimer();
-
-document.getElementById('btnBack').onclick = () => { window.location.replace(`inicio.html?k=${k}`); };
+document.getElementById('btnBack').onclick = () => { VM.irInicio(k); };
 
 // ==========================================
-// LÓGICA DE ALARMAS DEL SISTEMA
+// LÓGICA DE ALARMAS DEL SISTEMA (FIREBASE)
 // ==========================================
 let alarms = [];
 let localStates = new Map();
 
-const fmt = (d, t) => {
+const fmtFechaFirestore = (timestamp) => {
   try {
-    const formatDate = (x) => { if (!x) return ''; if (String(x).includes('T')) { const dt = new Date(x); return dt.toLocaleDateString('es-AR'); } return x; };
-    const formatTime = (x) => { if (!x) return ''; if (String(x).includes('T')) { const dt = new Date(x); return dt.toTimeString().slice(0, 5); } return x; };
-    return `${formatDate(d)} ${formatTime(t)}`;
-  } catch { return `${d || ''} ${t || ''}`; }
+    if (timestamp && timestamp.toDate) {
+        const dt = timestamp.toDate();
+        const d = dt.toLocaleDateString('es-AR');
+        const t = dt.toTimeString().slice(0, 5);
+        return `${d} ${t}`;
+    }
+    return 'Sin fecha';
+  } catch { return 'Error de fecha'; }
 };
 
 function render(){
@@ -359,7 +344,7 @@ function render(){
   document.getElementById('empty').style.display='none';
 
   alarms.forEach(a=>{
-    const pending = localStates.has(a.row) ? localStates.get(a.row) : !!a.pendiente;
+    const pending = localStates.has(a.id) ? localStates.get(a.id) : !!a.pendiente;
     const chipText = pending ? 'Pendiente' : 'Revisado';
     const user = (a.usuario && String(a.usuario).trim()) ? String(a.usuario).trim() : 'Sin usuario';
 
@@ -368,17 +353,17 @@ function render(){
     div.innerHTML = `
       <div class="card-header">
         <span class="card-type">${(a.tipo||'ALERTA')}</span>
-        <span>${fmt(a.fecha, a.hora)}</span>
+        <span>${fmtFechaFirestore(a.fecha_hora)}</span>
       </div>
       <div class="msg">${a.descripcion||''}</div>
       <div class="card-footer">
         <div class="footer-left">
            <div class="user-info">👤 ${user}</div>
-           <span class="chip ${pending?'bad':'ok'}" data-chip="${a.row}">${chipText}</span>
+           <span class="chip ${pending?'bad':'ok'}" data-chip="${a.id}">${chipText}</span>
         </div>
         <label class="state">
           <span>Marcar</span>
-          <input type="checkbox" ${!pending?'checked':''} data-row="${a.row}">
+          <input type="checkbox" ${!pending?'checked':''} data-id="${a.id}">
         </label>
       </div>`;
     listEl.appendChild(div);
@@ -386,10 +371,11 @@ function render(){
 
   listEl.querySelectorAll('input[type="checkbox"]').forEach(chk=>{
     chk.onchange = (e) => {
-      const row = Number(e.target.dataset.row);
+      const id = e.target.dataset.id;
       const isPending = !e.target.checked;
-      localStates.set(row, isPending);
-      const chip = document.querySelector(`.chip[data-chip="${row}"]`);
+      localStates.set(id, isPending);
+      
+      const chip = document.querySelector(`.chip[data-chip="${id}"]`);
       chip.textContent = isPending ? 'Pendiente' : 'Revisado';
       chip.className = `chip ${isPending?'bad':'ok'}`;
     };
@@ -399,18 +385,21 @@ function render(){
 window.load = async function(){
   try{
     toggleLoader(true, "OBTENIENDO ALARMAS...");
-    const url = `${API}?action=listalarmas&limit=50&k=${k}`;
-    const r = await fetch(url);
-    const j = await r.json();
-    if(j.status === 'success'){
-      alarms = j.alarmas || [];
-      localStates.clear();
-      alarms.forEach(a => localStates.set(a.row, !!a.pendiente));
-      render();
-      document.getElementById('statusHeader').textContent = "Últimas 50 alarmas";
-      toggleLoader(false);
-    } else { throw new Error(j.message); }
+    
+    // Consultamos directo a Firestore ordenando por fecha
+    const q = query(collection(db, "alarmas"), orderBy("fecha_hora", "desc"), limit(50));
+    const querySnapshot = await getDocs(q);
+    
+    alarms = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    
+    localStates.clear();
+    alarms.forEach(a => localStates.set(a.id, !!a.pendiente));
+    
+    render();
+    document.getElementById('statusHeader').textContent = "Últimas 50 alarmas";
+    toggleLoader(false);
   } catch(e){ 
+      console.error(e);
       toggleLoader(false);
       document.getElementById('statusHeader').textContent = "Error al cargar alarmas."; 
       showToast('Error de conexión al cargar alarmas', 'error');
@@ -423,21 +412,28 @@ window.save = async function(){
     btn.disabled = true; 
     toggleLoader(true, "GUARDANDO CAMBIOS...");
 
-    const rowsToSend = [];
-    localStates.forEach((val, key) => { rowsToSend.push({ row: key, pendiente: val ? 1 : 0 }); });
+    const batch = writeBatch(db);
+    let hayCambios = false;
 
-    const fd = new FormData();
-    fd.append('action', 'savealarmas'); 
-    fd.append('k', k);
-    fd.append('rows', JSON.stringify(rowsToSend));
+    // Solo mandamos al servidor las alarmas que realmente cambiaron su estado
+    localStates.forEach((isPending, id) => {
+        const original = alarms.find(x => x.id === id);
+        if (original && original.pendiente !== isPending) {
+            const ref = doc(db, "alarmas", id);
+            batch.update(ref, { pendiente: isPending });
+            hayCambios = true;
+        }
+    });
 
-    const r = await fetch(API, { method: 'POST', body: fd });
-    const j = await r.json();
-    if(j.status === 'success'){
-      toggleLoader(true, "¡CAMBIOS GUARDADOS!", true);
-      setTimeout(() => { window.location.replace(`inicio.html?k=${k}`); }, 1000);
-    } else { throw new Error(j.message || "Error del servidor"); }
+    if (hayCambios) {
+        await batch.commit();
+    }
+
+    toggleLoader(true, "¡CAMBIOS GUARDADOS!", true);
+    // Quedarse en esta pantalla; solo se sale con el botón Volver.
+    setTimeout(() => { window.location.reload(); }, 1000);
   } catch(e){ 
+      console.error(e);
       toggleLoader(false);
       showToast("Error al guardar: " + e.message, 'error'); 
       document.getElementById('btnGuardar').disabled = false;
@@ -445,7 +441,7 @@ window.save = async function(){
 }
 
 // ==========================================
-// LÓGICA DEL CALENDARIO FINANCIERO
+// LÓGICA DEL CALENDARIO FINANCIERO (GAS)
 // ==========================================
 
 window.abrirModalCarga = function() {
